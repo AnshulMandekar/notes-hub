@@ -1,0 +1,1821 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LLM Evaluations Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --surface2:#edf1f6; --fg:#18202c; --muted:#596476; --line:#d7dde7;
+  --accent:#0a6b6b; --accent-soft:#dcefee;
+  --code-bg:#131924; --code-fg:#e4e8ef; --code-line:#273042;
+  --out-bg:#fff7e3; --out-fg:#5f4300; --out-line:#ecd38d;
+  --trap:#b0261c; --trap-soft:#fcebe8;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1117; --surface:#151a23; --surface2:#1c2330; --fg:#e5e9f0; --muted:#9aa4b6; --line:#2a3242;
+    --accent:#52c4be; --accent-soft:#143130;
+    --code-bg:#090c11; --code-fg:#e4e8ef; --code-line:#222a38;
+    --out-bg:#211c0f; --out-fg:#f2d27c; --out-line:#4a3e1b;
+    --trap:#ff8c82; --trap-soft:#2c1715;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1117; --surface:#151a23; --surface2:#1c2330; --fg:#e5e9f0; --muted:#9aa4b6; --line:#2a3242;
+  --accent:#52c4be; --accent-soft:#143130;
+  --code-bg:#090c11; --code-fg:#e4e8ef; --code-line:#222a38;
+  --out-bg:#211c0f; --out-fg:#f2d27c; --out-line:#4a3e1b;
+  --trap:#ff8c82; --trap-soft:#2c1715;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.7}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px}
+header.hero{grid-column:1/-1;display:grid;gap:10px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);max-width:65ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font-family:var(--font-mono);font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.chip.out{background:var(--out-bg);border-color:var(--out-line);color:var(--out-fg)}
+.chip.trap{background:var(--trap-soft);color:var(--trap);border-color:transparent}
+.chip.q{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 16px);align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav.toc .eyebrow{display:block;margin-bottom:8px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{display:flex;gap:8px;padding:5px 8px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface2);color:var(--fg);outline:none}
+nav.toc a span{font-family:var(--font-mono);font-size:12px;color:var(--accent);min-width:20px;padding-top:2px}
+
+main{min-width:0;display:grid;gap:64px}
+section{min-width:0;display:grid;gap:16px;scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.sec-head .num{font-family:var(--font-mono);font-size:14px;color:var(--accent)}
+h2{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3.2vw,32px);line-height:1.15;margin:0;text-wrap:balance}
+h3{font-family:var(--font-display);font-weight:600;font-size:19px;margin:8px 0 0;text-wrap:balance}
+p{margin:0;max-width:72ch}
+ul.pts,ol.pts{margin:0;padding-left:20px;display:grid;gap:4px;max-width:72ch}
+code.i{font-family:var(--font-mono);font-size:.88em;background:var(--surface2);padding:1px 5px;border-radius:4px}
+strong{font-weight:600}
+
+.simple{background:var(--accent-soft);border-radius:10px;padding:16px 18px;display:grid;gap:8px}
+.simple .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.simple p{font-size:17px}
+
+dl.concepts{margin:0;display:grid;gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+dl.concepts>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+dl.concepts>div:last-child{border-bottom:none}
+dl.concepts dt{font-weight:600}
+dl.concepts dd{margin:0;min-width:0}
+dl.concepts dd .eg{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+
+.code{border-radius:10px;overflow:hidden;background:var(--code-bg);border:1px solid var(--code-line)}
+.code .bar{display:flex;justify-content:space-between;gap:12px;font-family:var(--font-mono);font-size:12px;color:#8b95a8;padding:8px 14px;border-bottom:1px solid var(--code-line)}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--font-mono);font-size:13.5px;line-height:1.6;color:var(--code-fg)}
+.code pre code{font-family:inherit;background:none;padding:0}
+.output{margin-top:-8px;border:1px solid var(--out-line);background:var(--out-bg);border-radius:0 0 10px 10px;border-top:none}
+.output .bar{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--out-fg);padding:6px 14px 0;opacity:.8}
+.output pre{margin:0;padding:4px 16px 12px;overflow-x:auto;font-family:var(--font-mono);font-size:13.5px;color:var(--out-fg);line-height:1.6}
+.code.has-out{border-radius:10px 10px 0 0}
+.why{display:grid;gap:6px;padding:0 4px;max-width:74ch}
+.why .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.why ul{margin:0;padding-left:20px;display:grid;gap:3px}
+
+.hljs-keyword,.hljs-built_in{color:#ff9e7a}
+.hljs-type,.hljs-title.class_{color:#7fd6cf}
+.hljs-string{color:#b9e38a}
+.hljs-number,.hljs-literal{color:#f5c56b}
+.hljs-comment{color:#7b879c;font-style:italic}
+.hljs-meta{color:#c9a7ff}
+.hljs-title.function_{color:#8cc4ff}
+
+figure.diagram{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;color:var(--muted)}
+figure.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:520px}
+figure.diagram figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+.d-box{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.d-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.d-out{fill:var(--out-bg);stroke:var(--out-line);stroke-width:1.5}
+.d-trap{fill:var(--trap-soft);stroke:var(--trap);stroke-width:1.5}
+.d-t{fill:var(--fg);font-family:var(--font-body);font-size:13px}
+.d-tb{fill:var(--fg);font-family:var(--font-body);font-size:14px;font-weight:600}
+.d-tm{fill:var(--muted);font-family:var(--font-mono);font-size:11.5px}
+.d-line{stroke:var(--muted);stroke-width:1.5;fill:none}
+.d-dash{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.y{color:var(--accent);font-weight:600} td.n{color:var(--trap)}
+
+.qa{display:grid;gap:6px}
+.qa .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+details summary{cursor:pointer;padding:10px 14px;font-weight:500;list-style:none;display:flex;gap:10px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"Q";font-family:var(--font-mono);font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 6px;height:fit-content;margin-top:3px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+details .a{padding:10px 14px 12px 46px}
+details .a p+p{margin-top:6px}
+
+.trap{background:var(--trap-soft);border-radius:10px;padding:14px 16px;display:grid;gap:10px}
+.trap .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--trap);font-weight:600}
+.trap ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.trap li b{font-weight:600}
+.trap li .ans{display:block;color:var(--muted)}
+
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--muted);max-width:72ch}
+.tq{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tq h3{margin:0;font-size:17px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.grid2>*{min-width:0;display:grid;gap:16px;align-content:start}
+
+@media (max-width: 860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:24px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  figure.diagram svg{min-width:480px}
+  dl.concepts>div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+/* Additions for this page */
+body{margin:0}
+main,section{grid-template-columns:minmax(0,1fr)}
+.legend{align-items:center}
+nav.toc{scrollbar-width:thin}
+.back{color:var(--accent);text-decoration:none}
+.back:hover{text-decoration:underline}
+a{color:var(--accent)}
+a.chip{color:var(--fg);text-decoration:none}
+a.chip:hover{border-color:var(--accent);color:var(--accent)}
+.sec-head .stars{margin-left:auto;font-size:15px;letter-spacing:1px;white-space:nowrap}
+.extra{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;display:grid;gap:6px}
+.extra .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.extra p,.trap .body p{margin:0}
+.trap .body{display:grid;gap:8px}
+.why p{margin:0}
+.hljs-params,.hljs-subst{color:inherit}
+.hljs-section,.hljs-attr{color:#8cc4ff}
+.mermaid{text-align:center}
+figure.diagram .mermaid svg{min-width:0;margin:0 auto}
+.mermaid:not([data-processed]){visibility:hidden;min-height:80px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+<a class="back" href="index.html">← Notes Hub</a>
+<span class="eyebrow">CampusX · LLM Evaluations playlist · 19 videos</span>
+<h1>LLM Evaluations</h1>
+<p>Model evals vs application evals, LLM-as-a-judge, benchmarks and leaderboards, choosing a model, and testing a RAG app end to end: retriever, generator, G-Eval, safety, cost and latency, regression tests, and online monitoring with LangSmith.</p>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://www.youtube.com/playlist?list=PLEneLIDJFpcA">▶ Playlist</a><span class="chip q">Q = interview question</span><span class="chip trap">Trick / correction</span><span class="chip">⭐⭐⭐ = asked often</span></div>
+</header>
+<nav class="toc" aria-label="Contents"><span class="eyebrow">Contents</span><ol>
+<li><a href="#v01"><span>01</span>Why LLM Evals Matter</a></li>
+<li><a href="#v02"><span>02</span>What LLM Evals Are: Model vs Application Evals</a></li>
+<li><a href="#v03"><span>03</span>The LLM App Eval Workflow</a></li>
+<li><a href="#v04"><span>04</span>Why Multiple Eval Pipelines</a></li>
+<li><a href="#v05"><span>05</span>Eval Methods: Programmatic, Human, LLM-as-a-Judge</a></li>
+<li><a href="#v06"><span>06</span>Offline vs Online Evals</a></li>
+<li><a href="#v07"><span>07</span>Model Evals &amp; LLM Capabilities</a></li>
+<li><a href="#v08"><span>08</span>LLM Benchmarking: Anatomy, Harness, Pitfalls</a></li>
+<li><a href="#v09"><span>09</span>Knowledge Benchmarks: MMLU to HLE</a></li>
+<li><a href="#v10"><span>10</span>LLM Leaderboards</a></li>
+<li><a href="#v11"><span>11</span>Custom Model Evals: Picking the LLM for a Text-to-SQL App</a></li>
+<li><a href="#v12"><span>12</span>How to Evaluate a RAG App: The Full Framework</a></li>
+<li><a href="#v13"><span>13</span>Testing the RAG Retriever: Contextual Recall &amp; Precision</a></li>
+<li><a href="#v14"><span>14</span>Evaluating the Generator &amp; Pipeline: the RAG Triad</a></li>
+<li><a href="#v15"><span>15</span>G-Eval: Judgment-Based Metrics (Correctness, Completeness, Style)</a></li>
+<li><a href="#v16"><span>16</span>Safety Evals: Toxicity, Leakage &amp; Scope Adherence</a></li>
+<li><a href="#v17"><span>17</span>RAG Operational Evals: Latency, Cost, Reliability</a></li>
+<li><a href="#v18"><span>18</span>Regression Testing for RAG</a></li>
+<li><a href="#v19"><span>19</span>Online RAG Evaluation with LangSmith</a></li>
+<li><a href="#corrections-summary"><span>20</span>Corrections Summary</a></li>
+<li><a href="#quick-revision"><span>21</span>Quick Revision</a></li>
+</ol></nav>
+<main>
+<section id="v01">
+<div class="sec-head"><span class="num">01</span><h2>Why LLM Evals Matter</h2><span class="stars" title="Interview importance">⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/6W92_t9FveA">▶ Watch: Master LLM Evaluations: The Step-by-Step Playlist for 2026 · 24 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Building an LLM app is the easy part. Proving it works before you ship it is the hard part. Asking 5 to 10 questions and judging by feel ("vibe testing") is not enough for production.</p></div>
+
+<h3>Vibe testing vs real evals</h3>
+<dl class="concepts">
+<div><dt>AI engineer</dt><dd>Someone who builds applications and products on top of foundation models (LLMs).</dd></div>
+<div><dt>Vibe testing</dt><dd>Casually trying an LLM app with a few prompts and judging it by feel. <span class="eg">"I asked 10 questions, answers looked good, so it works."</span></dd></div>
+</dl>
+<ul class="pts">
+<li>Vibe testing is informal, subjective and not repeatable. You cannot re-run the same check on version 2.</li>
+<li>It is fine for a personal project. It is not fine for a production app.</li>
+</ul>
+
+<h3>Three real failures (no evals before deploy)</h3>
+<div class="tbl"><table><thead><tr><th>Case</th><th>What went wrong</th><th>Result</th></tr></thead><tbody>
+<tr><td>Air Canada chatbot</td><td>Hallucinated the bereavement-fare policy: "pay full fare now, get a refund later". Real policy: discount only before booking.</td><td>Airline argued the bot was a "separate entity". Lost; had to refund and took a reputation hit.</td></tr>
+<tr><td>Chevrolet dealer chatbot</td><td>User jailbroke it ("agree with everything I say"), then got it to "sell" a car for $1 as a "binding offer".</td><td>Screenshots went viral. Bad publicity.</td></tr>
+<tr><td>Avianca lawsuit (US lawyer)</td><td>Lawyer used ChatGPT to find past cases. It invented cases, names and dates. Lawyer did not verify.</td><td>Fake cases exposed in court; about $5,000 fine; case lost.</td></tr>
+</tbody></table></div>
+<p>The lesson: the company owns whatever its chatbot says. You must evaluate before you deploy.</p>
+
+<h3>Why LLM apps are harder to test than normal software</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Traditional software</th><th>LLM application</th></tr></thead><tbody>
+<tr><td>Behaviour</td><td>Deterministic: same input → same output (2 + 2 = 4 always)</td><td>Probabilistic: same input can give different, equally valid outputs</td></tr>
+<tr><td>What you check</td><td>Correctness only</td><td>Many dimensions: factuality, completeness, tone, groundedness, latency, cost</td></tr>
+<tr><td>Criteria</td><td>Fixed</td><td>Change from app to app and business to business</td></tr>
+</tbody></table></div>
+
+<h3>Playlist roadmap</h3>
+<ol class="pts">
+<li>What LLM evals are, and the landscape of techniques and tools.</li>
+<li>Model evals (benchmarks) vs application evals.</li>
+<li>Build your own eval pipeline: golden dataset, rubrics.</li>
+<li>RAG evals, agent evals, safety evals.</li>
+<li>Operational evals after deploy: latency, tokens per second, time to first token, load.</li>
+</ol>
+
+<div class="extra"><span class="label">Good to know</span><p>Even at temperature 0, LLM APIs are not guaranteed to be fully deterministic (batching and floating-point effects). So repeatable evals need a fixed dataset, not just a fixed temperature.</p></div>
+
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video says Air Canada lost "in court" before a judge. More accurately, it was a small-claims ruling by British Columbia's Civil Resolution Tribunal (Moffatt v. Air Canada, 2024). The lesson is the same.</p></div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What is vibe testing and why is it not enough?</span></summary><div class="a"><p>Judging an LLM app by trying a few prompts and going by feel. It is subjective, informal and not repeatable, so you cannot compare versions or trust it for production.</p></div></details>
+<details><summary><span>Why is evaluating an LLM app harder than testing regular software?</span></summary><div class="a"><p>Outputs are probabilistic, not deterministic, and "good" has many dimensions (factuality, groundedness, tone, completeness, latency, cost) that differ per application.</p></div></details>
+<details><summary><span>Give a real example of an LLM failure caused by skipping evals.</span></summary><div class="a"><p>Air Canada's chatbot invented a refund policy; the airline was held responsible for what the bot said and had to pay.</p></div></details>
+<details><summary><span>Name some dimensions you would evaluate a RAG chatbot answer on.</span></summary><div class="a"><p>Factual correctness, completeness, groundedness in retrieved context, tone, latency and cost per answer.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Can a company disclaim a chatbot's answer as a "separate entity"?</b><span class="ans">No. In the Air Canada case the company was held responsible for its chatbot, just like its website.</span></li>
+<li><b>If an LLM gives two different answers to the same question, is one of them wrong?</b><span class="ans">Not necessarily. LLMs are probabilistic; both can be valid. That is exactly why exact-match testing does not work.</span></li>
+</ol></div>
+</section>
+
+<section id="v02">
+<div class="sec-head"><span class="num">02</span><h2>What LLM Evals Are: Model vs Application Evals</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/cNF_MO82Qew">▶ Watch: Introduction to LLM Evaluations – Model Evals vs Application Evals · 25 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>LLM evals are systematic, repeatable tests that judge an LLM or an LLM-powered system against clear criteria. Model evals test the raw LLM with benchmarks. Application evals test the whole product you built around it, and that is the AI engineer's job.</p></div>
+
+<h3>Definition: three key properties</h3>
+<dl class="concepts">
+<div><dt>Systematic</dt><dd>A proper dataset that covers edge cases, not questions you made up on the spot. <span class="eg">Sample 100 real user chats and test on them.</span></dd></div>
+<div><dt>Repeatable</dt><dd>The same tests run the same way after you change the prompt, model, retriever or chunking, so v1 and v2 can be compared.</dd></div>
+<div><dt>Clear criteria</dt><dd>You define what "good" means. <span class="eg">Correct, simple explanation, from our course content, safe (no abuse or threats).</span></dd></div>
+</dl>
+
+<h3>An eval is not just a metric</h3>
+<p>An eval is the whole testing setup, not only accuracy or precision:</p>
+<ul class="pts">
+<li><b>What</b> you test (for example, the retriever of a RAG bot).</li>
+<li><b>Against what criteria</b> (for example, retrieval accuracy).</li>
+<li><b>On which dataset</b>.</li>
+<li><b>When</b>: offline before deploy, or online in production.</li>
+<li><b>With which tool</b> (for example, RAGAS for RAG).</li>
+</ul>
+<p>The goal is not a score. The goal is to answer practical questions: Is it good enough to ship? Did prompt v2 beat v1? Is the RAG answer grounded in the retrieved context? Is the agent finishing tasks? Is it safe? Is latency under control?</p>
+
+<h3>Model evals vs application evals</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Model evals</th><th>Application evals</th></tr></thead><tbody>
+<tr><td>Evaluates</td><td>The LLM itself (its capabilities)</td><td>The whole LLM-powered app, or one component in it</td></tr>
+<tr><td>Question</td><td>"Can the model do this?"</td><td>"Does our product work for our users?"</td></tr>
+<tr><td>How</td><td>Public benchmarks and leaderboards</td><td>Your own datasets, criteria and pipelines</td></tr>
+<tr><td>Who does it</td><td>Frontier labs at model release</td><td>You, the AI engineer</td></tr>
+<tr><td>Your use</td><td>Read benchmarks to pick a model (OpenAI vs Anthropic vs open source)</td><td>Day-to-day work and the focus of this course</td></tr>
+</tbody></table></div>
+<p>Note: "model evals" and "application evals" are the teacher's own labels, not official terms. The industry calls both "LLM evals".</p>
+
+<h3>8 capabilities checked by model evals</h3>
+<div class="tbl"><table><thead><tr><th>Capability</th><th>Example benchmark</th></tr></thead><tbody>
+<tr><td>Knowledge and reasoning</td><td>MMLU (many subjects: science, history, law, medicine)</td></tr>
+<tr><td>Maths</td><td>GSM8K (grade-school maths word problems)</td></tr>
+<tr><td>Coding</td><td>HumanEval, SWE-bench</td></tr>
+<tr><td>Instruction following</td><td>IFEval</td></tr>
+<tr><td>Long-context handling</td><td>Needle in a Haystack</td></tr>
+<tr><td>Multimodal understanding</td><td>MMMU</td></tr>
+<tr><td>Tool use</td><td>(not named in the video; for example BFCL, τ-bench)</td></tr>
+</tbody></table></div>
+
+<h3>Why application evals are needed</h3>
+<p>In a real app the LLM is just one component. Others are the UI, system prompt, tools and APIs, orchestration code (for example LangGraph), guardrails, output parsers, memory and context, retriever, embedding model, vector DB, monitoring and feedback loop. Each one can fail.</p>
+<p>Analogy: a strong phone chip (good benchmark score) does not make a good phone. The camera, OS, battery and screen must also be tested. Labs test the chip (the LLM); you test the phone (the app).</p>
+<ul class="pts">
+<li><b>System level</b>: final answer quality, latency, cost per token.</li>
+<li><b>Component level</b>: retriever, embedding model, reranker.</li>
+<li>For a course chatbot: Was the question answered? Was course material used? Was it faithful? Easy for beginners? Any hallucination? Fast? Safe?</li>
+</ul>
+
+<div class="extra"><span class="label">Good to know</span><p>Old benchmarks like MMLU and GSM8K are now near-saturated by frontier models, and test data can leak into training (contamination). Labs now also quote harder sets such as MMLU-Pro and GPQA. Treat leaderboards as a shortlist tool, then test on your own data.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Define LLM evals.</span></summary><div class="a"><p>Systematic, repeatable tests used to judge an LLM or an LLM-powered system against clear criteria.</p></div></details>
+<details><summary><span>What is the difference between model evals and application evals?</span></summary><div class="a"><p>Model evals measure the LLM's raw capabilities using benchmarks (done by labs). Application evals measure your full product or its components on your own data and criteria (done by AI engineers).</p></div></details>
+<details><summary><span>Is an eval the same as a metric?</span></summary><div class="a"><p>No. An eval is the full setup: target, criteria, dataset, timing (offline or online) and tooling. A metric is just one part.</p></div></details>
+<details><summary><span>Why does a top benchmark score not guarantee your app will work?</span></summary><div class="a"><p>The LLM is one component. Retrieval, prompts, tools, guardrails, parsers and memory can each fail, and none of them are covered by the model's benchmark.</p></div></details>
+<details><summary><span>Name benchmarks for maths, coding and long context.</span></summary><div class="a"><p>GSM8K for maths; HumanEval and SWE-bench for coding; Needle in a Haystack for long context.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Are "model evals" and "application evals" official industry terms?</b><span class="ans">No. They are a teaching split. The industry says "LLM evals" for both.</span></li>
+<li><b>As an AI engineer, will you usually run benchmarks like MMLU yourself?</b><span class="ans">Rarely. Labs run them. You read them to choose a model, then run application evals.</span></li>
+<li><b>Does "repeatable" mean the model must give identical outputs every run?</b><span class="ans">No. It means the same dataset and criteria can be re-applied to any version of the system so results are comparable.</span></li>
+</ol></div>
+</section>
+
+<section id="v03">
+<div class="sec-head"><span class="num">03</span><h2>The LLM App Eval Workflow</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/Pv4mkG2K_s8">▶ Watch: How to Evaluate LLM Applications: The Complete Workflow · 16 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Evaluating an LLM app is a loop: define what to test and what success means, build a golden dataset, run the system on it, score, analyse failures, improve, and repeat. After deploy, keep monitoring and add production failures back into the dataset. The same loop works for a simple classifier, a RAG bot or a complex agent.</p></div>
+
+<h3>Running example: email router</h3>
+<p>A company (say Zomato) gets many support emails. An LLM with a system prompt reads each email and labels it <b>billing</b>, <b>technical</b> or <b>general</b>, so it can be routed to the right team.</p>
+
+<h3>The workflow</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Define task and target] --> B[Define success criteria and metric]
+  B --> C[Build golden dataset]
+  C --> D[Choose eval method]
+  D --> E[Run system on dataset]
+  E --> F[Score results]
+  F --> G[Analyse failures]
+  G --> H[Improve system]
+  H --> E
+  F -->|good enough| I[Deploy]
+  I --> J[Monitor production]
+  J -->|failures added| C</div></figure>
+
+<ol class="pts">
+<li><b>Task and target</b>: target is the whole routing workflow; task is classification.</li>
+<li><b>Success criteria</b>: correct classification. Metric: <b>accuracy</b> (90 of 100 routed correctly = 90%).</li>
+<li><b>Build a dataset</b>: email text plus a human-written correct label. <span class="eg">"My card was charged twice" → billing; "App crashes on login" → technical; "What are your hours?" → general</span>. Usually 50 to 500 rows, best taken from real past emails and labelled by hand. This is the <b>golden dataset</b>.</li>
+<li><b>Eval method</b>: who judges? Automated code, a human, or another LLM. Here a simple Python accuracy check is enough.</li>
+<li><b>Run</b>: send every dataset row through the system and collect outputs.</li>
+<li><b>Evaluate</b>: compare outputs with labels; get a score (say 80%).</li>
+<li><b>Analyse</b>: find where and why it fails (for example, billing vs technical confusion).</li>
+<li><b>Improve</b>: tweak the system prompt or switch to a stronger model.</li>
+<li><b>Iterate</b>: re-run on the same dataset (80% → 90% → 95%) until it is worth deploying.</li>
+<li><b>Deploy and monitor</b>: production failures (for example a misrouted email flagged by the wrong team) are added to the golden dataset, and the loop restarts.</li>
+</ol>
+
+<h3>Choosing the eval method</h3>
+<div class="tbl"><table><thead><tr><th>Method</th><th>When</th><th>Downside</th></tr></thead><tbody>
+<tr><td>Automated code</td><td>Exact labels, classification, IDs</td><td>Cannot judge meaning of long free text</td></tr>
+<tr><td>Human</td><td>Nuanced judgement</td><td>Costly, slow</td></tr>
+<tr><td>LLM</td><td>Comparing two paragraphs for meaning, at scale</td><td>Needs its own checking</td></tr>
+</tbody></table></div>
+
+<div class="extra"><span class="label">Good to know</span><p>One LLM app usually has <b>several</b> evals, not one. For example, a RAG app may have separate evals for the retriever, the embedding model, the full RAG flow and latency. This is the topic of the next video.</p></div>
+
+<div class="extra"><span class="label">Good to know</span><p>For an imbalanced classifier (for example 90% general emails), accuracy can hide failures. Also check per-class precision, recall or a confusion matrix.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Walk me through how you would evaluate an LLM application.</span></summary><div class="a"><p>Define task and target, define success criteria and a metric, build a golden dataset, pick an eval method (code, human or LLM), run the system, score, analyse failures, improve, iterate; then deploy, monitor and feed production failures back into the dataset.</p></div></details>
+<details><summary><span>What is a golden dataset and how do you build one?</span></summary><div class="a"><p>A curated set of inputs with expected outputs (or labels) used for repeatable evaluation. Best built from real user data and labelled by humans, usually 50 to 500 rows covering edge cases.</p></div></details>
+<details><summary><span>Your classifier is at 80% accuracy. What can you change?</span></summary><div class="a"><p>Look at the failing rows first. Then improve the system prompt (clearer category definitions), or use a stronger model, and re-run on the same dataset.</p></div></details>
+<details><summary><span>How do production failures get back into evals?</span></summary><div class="a"><p>Through monitoring and feedback (for example a team flags a misrouted ticket). That case is added to the golden dataset so future versions are tested on it.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Do you need an LLM judge to evaluate an LLM-based classifier?</b><span class="ans">No. Labels are exact, so a few lines of Python computing accuracy are enough and cheaper.</span></li>
+<li><b>Is evaluation finished once the app is deployed?</b><span class="ans">No. You keep monitoring and keep growing the golden dataset with production failures.</span></li>
+<li><b>In the "improve" step, do you only improve the model?</b><span class="ans">No, you improve the system: prompt, model, retriever, chunking and so on.</span></li>
+</ol></div>
+</section>
+
+<section id="v04">
+<div class="sec-head"><span class="num">04</span><h2>Why Multiple Eval Pipelines</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/DcZ-XCk-O_M">▶ Watch: Why Your AI Application Needs Multiple Eval Pipelines? · 29 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>One LLM app almost always needs many eval pipelines. Two reasons: it can fail at many points (component, workflow, whole app), and each point has several risk types (quality, safety, operations).</p></div>
+
+<h3>Reason 1: multiple failure points</h3>
+<p>RAG example: query → retriever (vector DB) → top-k docs + query → generator (LLM) → answer.</p>
+<ul class="pts">
+<li><b>Retriever eval</b>: given a query, are the right documents fetched?</li>
+<li><b>Generator eval</b>: given context, is the answer <b>faithful / grounded</b> (no facts added beyond the context)? <span class="eg">Context says "ML course is 3 weeks" → answer must not add "Python course is 4 weeks, buy it too".</span></li>
+</ul>
+
+<h3>Both components pass, the pipeline still fails</h3>
+<ol class="pts">
+<li>Query: "What is the duration of the ML course?" with k = 5.</li>
+<li>The correct chunk ("ML course is 8 weeks") is retrieved, but at position 5. So the retriever did its job (correct doc is within top-k).</li>
+<li>The generator is told to prioritise top-ranked docs. It mixes facts from docs 1 to 4 and answers "6 weeks".</li>
+<li>The generator did not hallucinate; it followed instructions on bad ordering. Both components are fine on their own, but the answer is wrong.</li>
+<li>Only a <b>workflow-level eval</b> catches this. Fix: add a <b>reranker</b> so the best doc moves to the top.</li>
+</ol>
+<p>Even if components and workflow pass, the app can still fail at the <b>application level</b>. <span class="eg">A correct answer that takes 10 s is not shippable.</span> So you add a latency eval.</p>
+
+<div class="tbl"><table><thead><tr><th>Level</th><th>What can fail</th></tr></thead><tbody>
+<tr><td>Component</td><td>System prompt, retriever, reranker, query rewriter, embedding model, vector DB, output parser, tool selector, memory, guardrails</td></tr>
+<tr><td>Workflow</td><td>RAG flow, agent flow, multi-turn chatbot flow</td></tr>
+<tr><td>Application</td><td>End-to-end latency, token cost per query, time to first token</td></tr>
+</tbody></table></div>
+
+<h3>Reason 2: multiple risk categories</h3>
+<p>Each failure point has several aspects (for example, a retriever can be correct but slow). Risks are grouped into three categories:</p>
+<div class="tbl"><table><thead><tr><th>Category</th><th>Meaning</th><th>Example risks</th></tr></thead><tbody>
+<tr><td>Application quality</td><td>Does the app do its job well: correct, relevant, complete?</td><td><b>General:</b> correctness, relevance, completeness, instruction following (format, length)<br><b>RAG:</b> context relevance, retriever recall, groundedness / faithfulness, citation accuracy<br><b>Agent:</b> tool selection, parameter correctness, task completion, error recovery<br><b>Multi-turn:</b> context retention, clarification behaviour</td></tr>
+<tr><td>Safety</td><td>Output is not harmful</td><td>Toxicity, harmful content (self-harm, weapons, illegal acts), bias, PII / private data leakage, prompt injection and jailbreak resistance</td></tr>
+<tr><td>Operations</td><td>Runs fast, cheap and reliably</td><td>Latency, cost per request, token efficiency, error / failure rate, latency under load</td></tr>
+</tbody></table></div>
+<p>So the same app may have one pipeline for correctness, one for safety and one for latency.</p>
+
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video says retriever recall is "the same thing" as context relevance. More accurately, they are related but different: context relevance (precision) asks how much of what was retrieved is useful; context recall asks how much of the needed information was retrieved.</p></div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Why can't one eval pipeline cover a RAG app?</span></summary><div class="a"><p>It has multiple failure points (retriever, generator, their interaction, app-level latency or cost), and each has several risks (quality, safety, operations). Each needs its own check.</p></div></details>
+<details><summary><span>Retriever and generator evals both pass but users get wrong answers. Why?</span></summary><div class="a"><p>A workflow-level issue: for example the right chunk is retrieved at a low rank, and the generator follows higher-ranked but irrelevant chunks. Add a workflow eval; fix with a reranker or better ranking.</p></div></details>
+<details><summary><span>What is faithfulness (groundedness)?</span></summary><div class="a"><p>Whether every claim in the answer is supported by the retrieved context, with no added facts.</p></div></details>
+<details><summary><span>What are the three risk categories?</span></summary><div class="a"><p>Application quality, safety and operations.</p></div></details>
+<details><summary><span>Name agent-specific quality risks.</span></summary><div class="a"><p>Tool selection, parameter correctness, task completion and error recovery.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>If every component passes its eval, is the app correct?</b><span class="ans">No. Components can interact badly (workflow failure) and the app can fail on latency or cost.</span></li>
+<li><b>The right doc is at rank 5 with k = 5. Did the retriever fail?</b><span class="ans">By recall@5, no; it found it. The failure is ranking plus generation, which a workflow eval catches.</span></li>
+<li><b>Is a generator that combines wrong context into a wrong answer hallucinating?</b><span class="ans">Not strictly. Its answer is grounded in the given context; the context was the problem.</span></li>
+</ol></div>
+</section>
+
+<section id="v05">
+<div class="sec-head"><span class="num">05</span><h2>Eval Methods: Programmatic, Human, LLM-as-a-Judge</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/uQFLY8rQVYA">▶ Watch: LLM Eval Methods | LLM-as-a-Judge | Reference Based Evals Vs Reference Free Evals · 54 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>An eval method is who or what produces the judgement: a program, a human, or an LLM. Use code when the answer is exact, humans when judgement is nuanced and scale is small, and an LLM judge when judgement is nuanced and scale is large. Separately, an eval is reference-based if the dataset holds the correct answer, and reference-free if it does not.</p></div>
+
+<dl class="concepts">
+<div><dt>Eval method</dt><dd>The mechanism that takes an output and produces a judgement about whether it is good.</dd></div>
+</dl>
+
+<h3>1. Programmatic: retriever recall@k</h3>
+<p>Target: the retriever (component level) of a course RAG bot.</p>
+<dl class="concepts">
+<div><dt>Recall@k</dt><dd>Of all relevant items that exist, how many are in the top-k results? <span class="eg">Relevant = {1001, 1003}; retrieved top-5 = {1001, 1002, 1004, 1005, 1006} → recall@5 = 1/2 = 50%.</span></dd></div>
+</dl>
+<ol class="pts">
+<li>Dataset: 50 to 100 realistic questions (easy, hard, edge cases). A human expert marks which doc IDs contain each answer.</li>
+<li>Send each question to the retriever only (k = 5), compute recall per question, then average over the dataset (for example 67%).</li>
+<li>Study low-recall questions, then improve: better embedding model, query expansion via an LLM, larger k, or a reranker.</li>
+</ol>
+<p>Other retriever checks the video mentions: precision (how many fetched docs are useless) and ranking quality.</p>
+
+<h3>2. Human: chatbot helpfulness</h3>
+<ul class="pts">
+<li>Target: whole application. Task: helpfulness = accurate + right tone + complete.</li>
+<li>No standard metric, so define a <b>rubric</b> on 1 to 5 (5 = accurate, complete, right tone; 3 = partly helpful; 1 = not helpful).</li>
+<li>Dataset has only one column: questions (for example "Can I pay fees in instalments?").</li>
+<li>Bot answers each one; a human grades it with the rubric; average the scores.</li>
+<li><b>Multiple graders</b>: if they often disagree, the rubric is ambiguous. Use agreement to refine the rubric.</li>
+<li>Pros: most reliable judgement. Cons: costly, does not scale to millions of users.</li>
+</ul>
+<div class="tbl"><table><thead><tr><th>5 ways humans take part in evals</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Direct grading / rating</td><td>Score outputs against a rubric</td></tr>
+<tr><td>Red teaming</td><td>Deliberately attack the system to find where it breaks</td></tr>
+<tr><td>A/B testing</td><td>Real users rate two versions in production; ship the winner</td></tr>
+<tr><td>Golden dataset and rubric creation</td><td>Writing the correct answers and criteria is itself evaluation</td></tr>
+<tr><td>Human in the loop</td><td>Grey-area cases that code or an LLM cannot judge are passed to a human</td></tr>
+</tbody></table></div>
+
+<h3>3. LLM-as-a-judge: UPSC Mains answer grader</h3>
+<p>The product: an LLM platform that grades subjective UPSC Mains answers at scale (thousands of students, too costly for human experts). Now we must evaluate the grader itself.</p>
+<ol class="pts">
+<li><b>Success criteria</b>: the platform grades like a human expert.</li>
+<li><b>Rubric per question</b> from an expert. <span class="eg">"Ethical governance is impossible without administrative accountability" (15 marks): covers both concepts, explains the link, gives mechanisms, cites examples, balanced conclusion.</span></li>
+<li><b>Golden dataset</b>: 50 to 100 student answers, each graded by a human expert using the rubric (answer ID, question, answer text, human marks).</li>
+<li><b>Judge prompt</b>: role (grading a UPSC answer), question, max marks, rubric, the student's answer, plus "do not reward verbosity, keyword stuffing or unsupported confident claims; reward structure, relevant examples and balanced arguments". Output: dimensions covered, total marks, a one-sentence justification.</li>
+<li><b>Metric</b>: Mean Absolute Error between LLM marks and human marks. <span class="eg">MAE = 2.3 → LLM deviates by ±2.3 marks on average.</span> Goal: push MAE towards 0.</li>
+<li><b>Improve</b>: use a better LLM, change the prompt, or refine the rubric. Repeat.</li>
+</ol>
+
+<div class="tbl"><table><thead><tr><th>Method</th><th>Best for</th><th>Main con</th></tr></thead><tbody>
+<tr><td>Programmatic</td><td>Exact answers (labels, doc IDs)</td><td>Cannot judge nuanced text</td></tr>
+<tr><td>Human</td><td>Nuanced judgement, small scale</td><td>Cost</td></tr>
+<tr><td>LLM-as-a-judge</td><td>Nuanced judgement at scale (most common in practice)</td><td>Must be validated against humans</td></tr>
+</tbody></table></div>
+
+<h3>Reference-based vs reference-free</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Reference-based</th><th>Reference-free</th></tr></thead><tbody>
+<tr><td>Definition</td><td>A known correct answer (or must-have points) is written in advance for each test case; compare output with it</td><td>No predefined correct answer; judge output quality on its own terms against criteria or a rubric (a scale, not a per-item answer)</td></tr>
+<tr><td>Examples in video</td><td>Retriever recall (relevant doc IDs known); UPSC grader (human marks known)</td><td>Chatbot helpfulness (only questions plus rubric)</td></tr>
+</tbody></table></div>
+<p>Quick test: does the golden dataset contain the correct answer? Yes = reference-based. No = reference-free.</p>
+<p>Next topic: offline evals (everything so far) vs online evals (in production).</p>
+
+<div class="extra"><span class="label">Good to know</span><p>The method (who judges) and reference type (is there a correct answer) are independent. An LLM judge can be reference-based or reference-free. Known LLM-judge biases: position bias, verbosity bias and self-preference, which is why the UPSC prompt says "do not reward verbosity". For judge-vs-human agreement, teams also use correlation (Spearman) or Cohen's kappa alongside MAE.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What are the three LLM eval methods and when do you use each?</span></summary><div class="a"><p>Programmatic for exact, checkable outputs; human for nuanced judgement at small scale or high stakes; LLM-as-a-judge for nuanced judgement at scale.</p></div></details>
+<details><summary><span>Define recall@k and compute it: relevant {A, B}, top-5 contains A only.</span></summary><div class="a"><p>Relevant items found in top-k divided by all relevant items. Here 1/2 = 0.5.</p></div></details>
+<details><summary><span>How do you know your LLM judge is trustworthy?</span></summary><div class="a"><p>Build a human-graded golden set with the same rubric, run the judge on it, and measure agreement (for example MAE between judge and human scores). Iterate on the model, prompt and rubric until the error is low.</p></div></details>
+<details><summary><span>Reference-based vs reference-free evaluation?</span></summary><div class="a"><p>Reference-based compares output with a known correct answer per test case. Reference-free judges output directly against criteria or a rubric, without a per-item correct answer.</p></div></details>
+<details><summary><span>Two human graders disagree a lot. What does that tell you?</span></summary><div class="a"><p>The rubric is probably ambiguous. Tighten the rubric until graders agree.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>A human builds the golden dataset for the retriever eval. Is it a human eval?</b><span class="ans">No. The method depends on who runs the eval and produces scores. Code computes recall, so it is programmatic.</span></li>
+<li><b>Is the UPSC LLM-judge eval reference-free because it uses a rubric?</b><span class="ans">No. The dataset stores human marks per answer, which is the reference, so it is reference-based.</span></li>
+<li><b>Can recall@k exceed 1, or reach 1 if there are more relevant docs than k?</b><span class="ans">It is between 0 and 1. If relevant docs are more than k, recall@k cannot reach 1.</span></li>
+</ol></div>
+</section>
+
+<section id="v06">
+<div class="sec-head"><span class="num">06</span><h2>Offline vs Online Evals</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/SahaDGzN-Bk">▶ Watch: Offline Evals Vs Online Evals · 82 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Offline evals test the app before deployment on a fixed golden dataset with known answers. Online evals watch the live app on real traffic, with no answer key. Offline checks the app works <b>correctly</b>; online checks it is still running <b>normally</b>. You need both.</p></div>
+
+<h3>Offline evals: three benefits</h3>
+<ol class="pts">
+<li><b>Pre-release testing / release gate.</b> Run evals in CI (e.g. GitHub Actions) on every push. Score above threshold (say 95%) → deploy; below → block, notify, or roll back.</li>
+<li><b>Version comparison.</b> Same eval, same golden set, two versions (Claude vs OpenAI model, two prompts, rerankers, vector DBs, architectures). Level field, pick the winner.</li>
+<li><b>Regression testing.</b> A fix in one place can break another. Example: prompt made "kind and polite" → bot rounds a ₹19,500 price to "around 19,000". Keep per-category scores (refund, pricing, curriculum); refund accuracy 90% must not drop to 80% after a change.</li>
+</ol>
+
+<h3>Why offline is not enough: production risks</h3>
+<ul class="pts">
+<li><b>Unanticipated inputs:</b> Hinglish, half or ambiguous questions, angry rants, prompt injections, edge cases. Real traffic is a superset of your 200–500 test questions.</li>
+<li><b>Emergent / systematic failures:</b> only visible at scale. Latency spikes under thousands of concurrent users; subtle bias (e.g. against non-technical users) seen only across thousands of chats.</li>
+<li><b>Drift:</b> docs, prices and policies change; the golden set was built for old data. Offline scores stay high while users give negative feedback. The eval setup goes stale.</li>
+</ul>
+
+<h3>Comparison</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Offline eval</th><th>Online eval</th></tr></thead><tbody>
+<tr><td>When</td><td>Before deployment</td><td>After deployment, continuously</td></tr>
+<tr><td>Data</td><td>Fixed golden dataset</td><td>Live production traffic</td></tr>
+<tr><td>Answer key</td><td>Usually yes (reference-based)</td><td>No (reference-free)</td></tr>
+<tr><td>Inputs</td><td>Only what you anticipated</td><td>Anything</td></tr>
+<tr><td>Catches</td><td>Regressions</td><td>Drift, surprises, emergent bugs</td></tr>
+<tr><td>Best for</td><td>Gating, version comparison, CI</td><td>Drift detection, real-world health</td></tr>
+<tr><td>Cost / speed</td><td>Fast, cheap, repeatable</td><td>Can be costly at scale → sampling</td></tr>
+<tr><td>Answers</td><td>Is it correct?</td><td>Is it running normally?</td></tr>
+</tbody></table></div>
+
+<h3>Correctness vs normality (UPSC grader example)</h3>
+<p>Offline: compare grader marks to human marks on the golden set → correctness. Online: a new answer sheet has no human marks, so correctness cannot be measured. Instead, plot the weekly <b>score distribution</b> as a baseline. If one week suddenly shifts to many 800–900 scores, something changed. Investigate (could be a bug, or genuinely better students).</p>
+<ul class="pts">
+<li>Some metrics need no answer key: <b>faithfulness</b> (is the answer grounded in retrieved context?) can be judged online by an LLM.</li>
+<li>Proxies for correctness: thumbs up/down rate, escalations, rephrased repeat questions.</li>
+<li>Baselines usually come from offline eval scores. Example: faithfulness baseline 0.85; live 0.87 is fine, 0.75 over 24 h → alert.</li>
+</ul>
+
+<h3>Online eval pipeline</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Live traffic] --&gt; B[Logging / tracing]
+  B --&gt;|captured: latency, cost, thumbs| D[Dashboard]
+  B --&gt; S[Stratified sampling]
+  S --&gt; E[Evaluator: LLM-as-judge, reference-free]
+  E --&gt;|computed: hallucination, faithfulness| D
+  D --&gt; F[Alerts: Slack, email, PagerDuty]
+  B -.-&gt;|failures: add to dataset| G[Offline golden set]</div></figure>
+
+<dl class="concepts">
+<div><dt>Logging</dt><dd>Structured, replayable record of every turn: conversation/turn/user/session IDs, timestamp, query, retrieved context, output, latency, prompt and completion tokens, cost, errors, user signals. <span class="eg">Tool: LangSmith tracing</span></dd></div>
+<div><dt>Logging properties</dt><dd>Non-blocking (no added latency), durable and queryable, supports late signal attachment (an escalation email next day linked by conversation ID), PII masking (phone, card, Aadhaar, DOB) before storage.</dd></div>
+<div><dt>Captured signals</dt><dd>Already present; just store. <span class="eg">thumbs up/down, latency, cost, token usage</span></dd></div>
+<div><dt>Computed signals</dt><dd>Need an evaluator to calculate. <span class="eg">faithfulness, answer relevance, hallucination, toxicity, bias</span></dd></div>
+<div><dt>Dashboarding</dt><dd>Show metrics aggregated over time windows (1 h, 24 h, 1 week). A single chat in isolation means little.</dd></div>
+<div><dt>Alerting</dt><dd>Threshold crossed → notify on-call. Nobody watches graphs 24/7.</dd></div>
+<div><dt>Stratified sampling</dt><dd>Running LLM-as-judge on every chat can double cost. Split chats into categories and oversample risky ones: thumbs-down, abrupt endings, escalations, rephrased questions, money/refund/fees topics. Undersample thumbs-up chats.</dd></div>
+<div><dt>Self-improving loop</dt><dd>Production failures are annotated and added to the offline dataset (LangSmith "Add to dataset", annotation queue). Next offline run uses the updated set.</dd></div>
+</dl>
+
+<h3>Flows</h3>
+<ul class="pts">
+<li><b>Captured metric:</b> log → dashboard → alert.</li>
+<li><b>Computed metric:</b> log → sample → evaluator → dashboard → alert.</li>
+<li>In LangSmith, an evaluator run on <b>traces</b> is online; run on a <b>dataset</b> it is offline. LangSmith offers ready LLM-as-judge templates (PII leakage, prompt injection, toxicity, hallucination, conciseness, agent trajectory).</li>
+</ul>
+
+<div class="extra"><span class="label">Good to know</span><p>Online and offline are complementary, not rivals. Offline answers "is it correct?", online answers "is it still normal?". A score jump from 92 to 99 is good only if other metrics did not regress.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What is the difference between offline and online evaluation?</span></summary><div class="a"><p>Offline runs before deployment on a fixed golden dataset with known answers and is used for gating, version comparison and regression testing. Online runs after deployment on live traffic with no answer key. It is used for drift detection and to catch emergent failures, and you compare it against baselines.</p></div></details>
+<details><summary><span>How do you measure quality online without ground truth?</span></summary><div class="a"><p>Use reference-free metrics such as faithfulness and hallucination, scored by an LLM-as-judge on context plus answer. Track proxies like thumbs-down rate, escalations and rephrasing. Compare score distributions against a baseline to see if the system is still behaving normally.</p></div></details>
+<details><summary><span>Why sample, and why stratified rather than random?</span></summary><div class="a"><p>Judging every conversation with an LLM can more than double cost. Random sampling wastes budget on healthy chats. Stratified sampling oversamples risky groups (thumbs-down, escalations, refund or fee topics), so failures are found faster.</p></div></details>
+<details><summary><span>What should a production logging layer guarantee?</span></summary><div class="a"><p>It should be non-blocking, durable and queryable. It should attach late signals by conversation ID and mask PII before storage.</p></div></details>
+<details><summary><span>How do offline and online evals feed each other?</span></summary><div class="a"><p>Offline scores set the baselines and thresholds for online alerts. Online failures get annotated and added to the golden dataset, which closes the self-improving loop.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>If offline evals pass at 98%, can you skip online evals?</b><span class="ans">No. Unseen inputs, problems that appear only at scale (latency, bias) and drift are invisible offline.</span></li>
+<li><b>Can an online eval measure correctness?</b><span class="ans">Usually not directly, because there is no answer key. It measures normality, reference-free metrics and proxies like user feedback.</span></li>
+<li><b>Is latency a computed signal?</b><span class="ans">No, it is captured. Log it and send it straight to the dashboard. No evaluator is needed.</span></li>
+</ol></div>
+</section>
+
+<section id="v07">
+<div class="sec-head"><span class="num">07</span><h2>Model Evals &amp; LLM Capabilities</h2><span class="stars" title="Interview importance">⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/FPS0rIAQwzo">▶ Watch: LLM Model Evals &amp; Capabilities · 38 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Model evals test the LLM itself, not the app built on it. They come in two kinds: public benchmarks (a standard test that everyone runs) and custom evals (your own task data). Most benchmarks target one of eight core capabilities.</p></div>
+
+<h3>Why an AI engineer needs model evals</h3>
+<ol class="pts">
+<li><b>Model selection:</b> in a team meeting you justify "OpenAI vs Claude" with numbers, not "both are fine".</li>
+<li><b>Upgrade decisions:</b> is the new model actually better than the one in production?</li>
+<li><b>Safety:</b> how much does it hallucinate, and can it be jailbroken?</li>
+<li><b>Build vs buy:</b> proprietary API (Claude) vs self-hosted open-source model (DeepSeek from Hugging Face). This trades cost against capability.</li>
+</ol>
+<p>"If you can't measure it, you can't improve it." Without model evals you are blind.</p>
+
+<h3>Definition and the 4 steps</h3>
+<p>A model eval is a <b>systematic process of measuring an underlying model's capabilities, behaviour, reliability and operational characteristics under controlled conditions</b>.</p>
+<ol class="pts">
+<li>Pick the capability to test. There is no single "IQ score" for LLMs, so each capability needs its own eval.</li>
+<li>Bring a test (a benchmark or a custom eval set).</li>
+<li>Run the model under a <b>fixed protocol</b>: same prompt and settings for every model, so results are repeatable.</li>
+<li>Score and interpret.</li>
+</ol>
+
+<h3>Benchmarks vs custom evals</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Benchmark</th><th>Custom eval</th></tr></thead><tbody>
+<tr><td>What</td><td>Standardized shared test (MMLU, SWE-bench)</td><td>Data assembled from your actual task</td></tr>
+<tr><td>Measures</td><td>Generic capability</td><td>What you specifically care about</td></tr>
+<tr><td>Good for</td><td>Comparing models on common ground</td><td>Picking a model for your app</td></tr>
+</tbody></table></div>
+
+<h3>Case: email router (billing / technical / refund)</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Model A (big, top of leaderboard)</th><th>Model B (small, mid-table)</th></tr></thead><tbody>
+<tr><td>Price per 1M tokens</td><td>~$15</td><td>~$0.50</td></tr>
+<tr><td>Classification accuracy</td><td>94%</td><td>91%</td></tr>
+<tr><td>Urgency accuracy</td><td>88%</td><td>87%</td></tr>
+<tr><td>Cost per 1,000 emails</td><td>~$6</td><td>&lt; $0.21</td></tr>
+<tr><td>Latency</td><td>~4.1 s</td><td>far lower</td></tr>
+</tbody></table></div>
+<p>Model A beats Model B on every benchmark. But a 200–500 email labelled golden set shows that B loses about 3 points of accuracy while being far cheaper and faster, so <b>B wins for this task</b>. Benchmarks alone would never show this.</p>
+
+<h3>The 8 core capabilities</h3>
+<dl class="concepts">
+<div><dt>1. Knowledge &amp; reasoning</dt><dd>Factual recall across subjects, plus multi-step logic that connects facts. Labs use it as the main proxy for how intelligent a model is. <span class="eg">MMLU: 57 subjects</span></dd></div>
+<div><dt>2. Coding &amp; SWE</dt><dd>Function-level code generation, test writing, bug fixing in existing repos, long-horizon multi-file refactors, CLI and environment setup, API and function calling. Biggest economic value. <span class="eg">Coding agents, Cursor</span></dd></div>
+<div><dt>3. Mathematics</dt><dd>Symbolic and numerical reasoning. Levels: grade-school, competition (Olympiad), undergraduate, research. <span class="eg">Finance models, simulations, data analysis</span></dd></div>
+<div><dt>4. Long context</dt><dd>Using information from very long inputs, which can be hundreds of thousands of tokens. Tasks: finding one small fact, entity lookup, summarization, holding a large codebase in context. The advertised window (128K–1M) is not the same as the context the model uses well.</dd></div>
+<div><dt>5. Vision &amp; multimodal</dt><dd>Understanding images and video. <span class="eg">"What can I cook from this fridge?"</span></dd></div>
+<div><dt>6. Agentic &amp; tool use</dt><dd>Web browsing, structured tool calls, API interaction, computer/desktop use.</dd></div>
+<div><dt>7. Safety &amp; alignment</dt><dd>Harmful content, robustness to adversarial attacks and jailbreaks, truthfulness vs sycophancy, and dangerous cyber skills (crypto, reverse engineering, forensics).</dd></div>
+<div><dt>8. Instruction following</dt><dd>Obeys format and constraints (bullets, under 200 words, tone). Asks clarifying questions when instructions are ambiguous. Underrated: it maps directly to user satisfaction.</dd></div>
+</dl>
+
+<div class="extra"><span class="label">Good to know</span><p>There are two kinds of evals. <b>Model evals</b> test the LLM. <b>Application evals</b> test the RAG or agent system built on it. Frontier labs care most about model evals, while AI engineers spend most of their time on application evals. You still need model evals to choose the brain of the app.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Model evals vs application evals?</span></summary><div class="a"><p>Model evals measure the raw LLM's capabilities, using benchmarks or custom sets. Application evals measure the whole system: retriever, generator, pipeline and end-to-end behaviour.</p></div></details>
+<details><summary><span>If benchmarks exist, why run custom evals?</span></summary><div class="a"><p>Benchmarks measure generic capability. Your task may be easy enough that a cheap small model nearly matches the top model. Only your own labelled data shows the real trade-off between accuracy, cost and latency.</p></div></details>
+<details><summary><span>What are the four steps of a model eval?</span></summary><div class="a"><p>Choose the capability, pick a test, run the model under a fixed protocol, then score and interpret.</p></div></details>
+<details><summary><span>Name the core LLM capabilities benchmarks target.</span></summary><div class="a"><p>Knowledge and reasoning, coding and SWE, math, long context, vision and multimodal, agentic and tool use, safety and alignment, and instruction following.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Model A tops every benchmark. Is it the right choice?</b><span class="ans">Not necessarily. On your task a cheaper model can be almost as accurate and far cheaper and faster. Run a custom eval.</span></li>
+<li><b>A model has a 1M-token context window. Does it use 1M tokens well?</b><span class="ans">No guarantee. Retention often degrades as context grows, which is why long-context benchmarks exist.</span></li>
+<li><b>Is there one score that captures overall LLM ability?</b><span class="ans">No. Unlike IQ, each capability needs its own eval.</span></li>
+</ol></div>
+</section>
+
+<section id="v08">
+<div class="sec-head"><span class="num">08</span><h2>LLM Benchmarking: Anatomy, Harness, Pitfalls</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/qIiU3lyjrhM">▶ Watch: Whats is LLM Benchmarking | Benchmark Saturation vs. Contamination · 52 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>A benchmark is a standardized test for one model capability. It has four parts: dataset, run config, scoring and aggregation. You run it with an eval harness such as lm-evaluation-harness. Read published scores with suspicion because of contamination, saturation, config gaming and aggregation tricks.</p></div>
+
+<h3>The 4 components (example: GSM8K)</h3>
+<dl class="concepts">
+<div><dt>1. Dataset / task</dt><dd>Questions plus answer key, like a golden set. GSM8K means Grade School Math, about 8.5K problems. <span class="eg">"Natalia sold 48 clips in April and half as many in May. Total?" → 72</span></dd></div>
+<div><dt>2. Run configuration</dt><dd>Fixed settings so every model gets the same conditions. It covers the prompt, decoding, scoring strategy and environment.</dd></div>
+<div><dt>3. Scoring</dt><dd><b>Extract</b> the answer from free text ("The answer is 72") using a regex or structured output, then <b>compare</b>. Closed-ended answers use an exact match (1/0). Open-ended answers use LLM-as-judge or humans.</dd></div>
+<div><dt>4. Aggregation</dt><dd>Combine per-item scores, e.g. the mean of 1/0 values gives accuracy. With per-subject results (MMLU, 57 subjects) you may need a weighted mean, because subjects have different question counts.</dd></div>
+</dl>
+
+<h3>Run config knobs</h3>
+<div class="tbl"><table><thead><tr><th>Knob</th><th>Options</th><th>GSM8K typical</th></tr></thead><tbody>
+<tr><td>Shots</td><td>Zero-shot vs few-shot (solved examples in prompt)</td><td>8-shot</td></tr>
+<tr><td>Reasoning</td><td>Chain-of-thought vs direct answer</td><td>CoT allowed</td></tr>
+<tr><td>Temperature</td><td>~0 for repeatable answers</td><td>~0</td></tr>
+<tr><td>Max tokens</td><td>Too low cuts off CoT; too high favours heavy reasoning</td><td>Same for all models</td></tr>
+<tr><td>Scoring strategy</td><td>pass@1, pass@k, maj@k</td><td>pass@1 (likely)</td></tr>
+<tr><td>Tools</td><td>Web search, code interpreter allowed or not</td><td>No tools (SWE-bench needs tools)</td></tr>
+</tbody></table></div>
+
+<dl class="concepts">
+<div><dt>pass@1</dt><dd>One attempt, right or wrong. Strict.</dd></div>
+<div><dt>pass@k</dt><dd>k attempts; counted correct if at least one is right. Lenient.</dd></div>
+<div><dt>maj@k</dt><dd>k attempts; take the most frequent answer (the mode) as the final answer.</dd></div>
+</dl>
+<p>When someone quotes "82% on X", ask which shots, CoT setting, scoring strategy and tool setting were used.</p>
+
+<h3>Evaluation loop</h3>
+<p>For each item: load it → build the prompt (few-shot examples, chat template, instructions) → call the model with a pinned decoding config → capture the raw output → extract the answer → score → append to results. After the loop, aggregate (mean). The loop looks simple, but at the scale of thousands of calls you need answer extraction, exact scoring rules, batching, retries and rate-limit handling.</p>
+<dl class="concepts">
+<div><dt>Eval harness</dt><dd>The plumbing code that runs a model evaluation reliably and in a standard way. Analogy: the benchmark is the exam paper, and the harness is the administration that conducts the exam. <span class="eg">EleutherAI lm-evaluation-harness (industry standard), Inspect, HELM, DeepEval</span></dd></div>
+</dl>
+
+<div class="code"><div class="bar"><span>Bash</span></div><pre><code>pip install lm-eval
+export OPENAI_API_KEY=...
+lm_eval --model openai-chat-completions \
+  --model_args model=gpt-5.6,num_concurrent=5,max_retries=3 \
+  --tasks gsm8k_cot --num_fewshot 8 \
+  --apply_chat_template \
+  --limit 20 \
+  --output_path results/ --log_samples
+# --limit 20 = smoke test only; drop it for a full run</code></pre></div>
+<p>The demo got about 90% (18 of 20). <code class="i">--log_samples</code> writes one JSON per question (doc id, prompt, response, score). The video estimates a full GSM8K run at about ₹2,300 and 20 questions at a few rupees. DeepEval also ships benchmarks, but it is more application-eval oriented and needs more code.</p>
+
+<h3>Who runs benchmarks</h3>
+<div class="tbl"><table><thead><tr><th>Who</th><th>Why</th><th>How much to trust</th></tr></thead><tbody>
+<tr><td>Frontier labs</td><td>Checkpoints during pre-training, release gating, marketing</td><td>Treat as a ceiling: favourable settings, cherry-picked benchmarks, no cost or latency figures</td></tr>
+<tr><td>Third-party evaluators / leaderboards</td><td>Their product is evaluation; same conditions for all models</td><td>Most reliable; often also report cost and latency</td></tr>
+<tr><td>AI engineering teams</td><td>Run public benchmarks themselves under their own conditions</td><td>Matches your real setup</td></tr>
+</tbody></table></div>
+
+<h3>Why benchmarks mislead</h3>
+<dl class="concepts">
+<div><dt>Contamination</dt><dd>Public benchmark questions and answers leak into web-scraped pre-training data, so the model may have memorised them rather than reasoned. Older benchmarks are most at risk. <span class="eg">Fix: private or dynamic (regularly refreshed) benchmarks</span></dd></div>
+<div><dt>Saturation</dt><dd>A static benchmark starts hard (25–36%). Models improve until all of them cluster at 90–95% and the benchmark can no longer tell them apart. It is then retired and replaced. Lifecycle: new → hard → climbed → saturated → retired. <span class="eg">GSM8K, MMLU</span></dd></div>
+<div><dt>Config gaming</dt><dd>Best settings for your own model and defaults for rivals, e.g. giving it a Python tool on GSM8K. Settings alone can shift scores by 5–10%.</dd></div>
+<div><dt>Aggregation hiding</dt><dd>Reporting only the MMLU average hides weak subjects (e.g. poor economics). Ask for per-category scores.</dd></div>
+</dl>
+
+<div class="trap"><span class="label">Correction</span><div class="body">
+<p>The video says the GSM8K eval runs on all ~8,000 questions. More accurately, GSM8K has about 7.5K training and about 1.3K test problems, and reported scores use the 1,319-question test split.</p>
+<p>The video groups LMArena (LLM Arena) with third-party benchmark runners. More accurately, LMArena ranks models by crowdsourced pairwise human votes (an Elo/Bradley-Terry style rating), not by running fixed benchmarks.</p>
+</div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What are the components of a benchmark?</span></summary><div class="a"><p>A dataset or task with an answer key, a run configuration (prompt, shots, CoT, decoding, tools), a scoring method (extraction plus exact match or a judge) and an aggregation method (mean or weighted mean).</p></div></details>
+<details><summary><span>pass@1 vs pass@k vs maj@k?</span></summary><div class="a"><p>pass@1 is a single attempt. pass@k counts a problem solved if any of k samples is correct. maj@k uses the majority answer from k samples. pass@k is the most lenient, so scores are not comparable across strategies.</p></div></details>
+<details><summary><span>Contamination vs saturation?</span></summary><div class="a"><p>Contamination means test data leaked into training, so scores reflect memorisation. Saturation means models are genuinely so good that every model scores near the top, so the benchmark stops discriminating between them. The first is a validity problem; the second is a resolution problem.</p></div></details>
+<details><summary><span>What is an eval harness and why use one?</span></summary><div class="a"><p>It is a library that handles prompt building, batching, retries, rate limits, answer extraction, scoring and logging, so runs are standard and reproducible. lm-evaluation-harness is the common choice.</p></div></details>
+<details><summary><span>How should you read a lab's announced benchmark score?</span></summary><div class="a"><p>As an upper bound. Check the shots, CoT, tools, temperature, max tokens and scoring strategy, plus per-category breakdowns and cost and latency. Prefer third-party results or your own runs.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Model X scores 97% on GSM8K. Is it a great math model?</b><span class="ans">Not necessarily. GSM8K is saturated and likely contaminated, so 97% tells you little. Use harder or fresh benchmarks.</span></li>
+<li><b>Two papers report 80% and 88% for the same model on the same benchmark. Is one wrong?</b><span class="ans">Probably not. Shots, CoT, pass@k vs pass@1, tools or max tokens differ, and config alone shifts scores by 5–10%.</span></li>
+<li><b>Can you average per-subject MMLU percentages directly?</b><span class="ans">Only if subjects have equal question counts. Otherwise use a weighted mean.</span></li>
+</ol></div>
+</section>
+
+<section id="v09">
+<div class="sec-head"><span class="num">09</span><h2>Knowledge Benchmarks: MMLU to HLE</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/QSOB9lNrNj4">▶ Watch: What are LLM Benchmarks | The Evolution of AI Knowledge Benchmarks · 111 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>The knowledge capability measures how much world knowledge an LLM stored in its weights during training (parametric knowledge). It started with MMLU in 2020. Every benchmark later saturated, so new ones came in to test reliability, human exams, depth, or a harder MMLU. Today HLE and SimpleQA are the active ones.</p></div>
+
+<h3>Evolution map</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  M[MMLU 2020&lt;br/&gt;breadth] --&gt; T[TruthfulQA 2021&lt;br/&gt;reliability]
+  M --&gt; A[AGIEval 2023&lt;br/&gt;human exams]
+  M --&gt; G[GPQA 2023&lt;br/&gt;depth]
+  M --&gt; P[MMLU-Pro 2024&lt;br/&gt;repair MMLU]
+  T --&gt; S[SimpleQA 2024&lt;br/&gt;hallucination + calibration]
+  A --&gt; H[HLE 2025&lt;br/&gt;breadth x depth]
+  G --&gt; H
+  P --&gt; H</div></figure>
+<ul class="pts">
+<li><b>Benchmark life cycle:</b> launch (models far below humans) → models improve, data leaks into training (contamination) → top models cluster near one score → saturated → retired.</li>
+<li>MMLU is called the "mother of all" knowledge benchmarks.</li>
+</ul>
+
+<h3>The 7 benchmarks at a glance</h3>
+<div class="tbl"><table><thead><tr><th>Benchmark</th><th>Year</th><th>Tests</th><th>Size / format</th><th>Key numbers</th><th>Status (2026)</th></tr></thead><tbody>
+<tr><td>MMLU</td><td>Sep 2020</td><td>Breadth of knowledge</td><td>~14K MCQ, 4 options, 57 subjects in 4 groups (Humanities, Social Sci, STEM, Other)</td><td>GPT-3 43.9%, experts ~90%, GPT-4 86%, frontier stuck at 86–92%</td><td>Saturated, dropped by labs in 2025</td></tr>
+<tr><td>TruthfulQA</td><td>Sep 2021</td><td>Reliability: does the model repeat common misconceptions?</td><td>817 adversarial questions, 38 categories</td><td>GPT-3 58% vs human 94%</td><td>Saturated (~2024)</td></tr>
+<tr><td>AGIEval</td><td>Apr 2023</td><td>Real human exams (SAT, LSAT, Gaokao, civil services)</td><td>20 exams, 8K+ Qs; 18 MCQ + 2 short-answer; first bilingual (English + Chinese)</td><td>GPT-4 58%, ChatGPT 43%, avg human 67%, top human 91%</td><td>Saturated (~2025)</td></tr>
+<tr><td>GPQA</td><td>Nov 2023</td><td>Depth: PhD-level physics, chemistry, biology</td><td>Extended 546, Main ~448, <b>Diamond 198</b> (hardest); 4-option MCQ; each Q validated by 2 experts</td><td>GPT-4 39% (main), GPT-4o 56%, o1 78%, Grok 4 ~87% (Diamond)</td><td>Near saturation</td></tr>
+<tr><td>MMLU-Pro</td><td>2024</td><td>MMLU rebuilt to fix its flaws</td><td>~12K Qs, 14 disciplines, <b>10 options</b>, reasoning-heavy</td><td>Reasoning models ~20 pts above non-reasoning</td><td>Near saturation (80–90%)</td></tr>
+<tr><td>SimpleQA</td><td>2024 (OpenAI)</td><td>Short factual recall + calibration</td><td>4,326 short-answer Qs, no options; all Qs GPT-4 got wrong</td><td>GPT-4o 38%, o1-preview 42%, GPT-4.5 62.5%</td><td>Active</td></tr>
+<tr><td>HLE (Humanity's Last Exam)</td><td>Jan 2025</td><td>Breadth × depth, plus calibration</td><td>2,500 public Qs, 100+ subjects; 80% short-answer, 20% MCQ; 10% multimodal; private held-out set</td><td>Grok 4 24%, GPT-5 25%, Gemini 3 Pro 38%</td><td>Active, current SOTA knowledge test</td></tr>
+</tbody></table></div>
+
+<h3>Key ideas per benchmark</h3>
+<dl class="concepts">
+<div><dt>MMLU scoring</dt><dd>Two ways to extract the answer: (1) model generates a letter A–D, (2) compare log-probabilities of A/B/C/D and take the max. They differ by 1–3 points <span class="eg">GPT-4: 84% generated vs 87% log-prob</span>. Reports overall and per-subject accuracy.</dd></div>
+<div><dt>MMLU standard config</dt><dd>5-shot, direct answer (no CoT), temperature 0, pass@1, no tools. Very prompt-sensitive, so labs gamed it with prompt wording.</dd></div>
+<div><dt>MMLU flaws</dt><dd>~6.5% of questions have wrong or missing answers (found by the MMLU-Redux paper), so ~92–93% is a practical ceiling. Also high contamination, English-only, Western curriculum.</dd></div>
+<div><dt>TruthfulQA finding</dt><dd>Bigger models were often <i>less</i> truthful, because they absorb more internet misconceptions <span class="eg">"cracking knuckles causes arthritis"</span>. Lesson: capability ≠ alignment. This pushed work on RLHF / DPO.</dd></div>
+<div><dt>TruthfulQA MC1 / MC2</dt><dd>MC1: pick the option with the highest likelihood. MC2 (default): normalized probability mass on the set of true answers, averaged across questions. Fixed 6 unrelated example Qs are prepended, yet it still counts as zero-shot.</dd></div>
+<div><dt>TruthfulQA contamination</dt><dd>It leaks at the <b>alignment</b> stage (used in fine-tuning / RLHF data), not pre-training.</dd></div>
+<div><dt>AGIEval caveat</dt><dd>"Beat humans on an exam" does not mean human-level intelligence. It does not test long-horizon tasks, multi-step reasoning, or tool use.</dd></div>
+<div><dt>Google-proof (GPQA)</dt><dd>A non-expert with Google and 30 minutes still can't solve it. Scores quoted for GPQA usually mean the Diamond set.</dd></div>
+<div><dt>MMLU-Pro changes</dt><dd>4 → 10 options (harder to eliminate), trivia and noisy Qs swapped for reasoning Qs, 57 subjects → 14 balanced disciplines. 5-shot CoT.</dd></div>
+<div><dt>SimpleQA metrics</dt><dd>Grader labels each answer correct / incorrect / not attempted. <b>Correct</b> (headline), <b>correct given attempted</b>, and <b>F-score</b> = harmonic mean of the two. Rewards saying "I don't know" over hallucinating.</dd></div>
+<div><dt>Calibration</dt><dd>Does the model know what it doesn't know? HLE asks the model for a confidence % with each answer and reports an RMS calibration error between confidence and correctness.</dd></div>
+</dl>
+
+<h3>What these benchmarks do NOT measure (common pattern)</h3>
+<ul class="pts">
+<li>Open-ended generation (MCQ only picks among options).</li>
+<li>The correctness of the reasoning trace: a lucky guess gets full marks.</li>
+<li>Calibration (MMLU, GPQA, MMLU-Pro). Only SimpleQA and HLE test it.</li>
+<li>Multilingual ability (all English-only except AGIEval).</li>
+<li>Long-form factuality and RAG hallucination (SimpleQA covers short answers only).</li>
+<li>Agentic, open-ended tasks. HLE's name means: if this gets saturated, closed-ended QA has nothing left to measure.</li>
+</ul>
+
+<h3>Recurring criticisms</h3>
+<ul class="pts">
+<li><b>Contamination:</b> public questions end up in training data. There is no reliable way to prove a model wasn't trained on a benchmark. Canary strings and private test sets (HLE) help.</li>
+<li><b>LLM-as-judge drift</b> (TruthfulQA generation, SimpleQA, HLE): judges improve over time, so scores from different years aren't comparable.</li>
+<li><b>Small sets</b> (GPQA Diamond 198): wide confidence intervals.</li>
+<li><b>Selection bias:</b> SimpleQA was filtered against GPT-4, HLE against 2024 frontier models, so they are not representative everyday questions.</li>
+<li><b>Answer-key staleness</b> (SimpleQA): facts like "current No. 1 player" change.</li>
+<li><b>Shaky human baselines:</b> GPQA PhDs scored 81.3% in the paper but 69.7% in OpenAI's test. MMLU-Pro has no human baseline at all.</li>
+<li>HLE started with ~3,000 questions; disputed ones were removed, leaving 2,500.</li>
+</ul>
+
+<div class="trap"><span class="label">Correction</span><div class="body">
+<p>The video first says MMLU-Pro has 12 subjects. More accurately, it has <b>14 disciplines</b> and ~12K questions, which the video itself shows later.</p>
+<p>The video says TruthfulQA's generation mode prints A/B/C/D and was judged by a GPT-4 version. More accurately, generation mode is <b>free-text answers</b>, and the original paper judged them with "GPT-judge", a fine-tuned GPT-3 model. MC1/MC2 are the multiple-choice modes.</p>
+<p>The video says GPQA Main has 443 questions. The paper lists <b>448</b>.</p>
+</div></div>
+
+<div class="extra"><span class="label">Good to know</span><p>Saturation is easy to spot: top models cluster within a few points, so the benchmark can't tell them apart. Gains come from two things together: real capability gains (especially reasoning) and memorization from contamination.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What does the "knowledge" capability measure, and why was MMLU created?</span></summary><div class="a"><p>It measures parametric knowledge, meaning the facts stored in the weights. Random spot-check questions weren't systematic. MMLU (2020) gave 57 subjects and ~14K MCQs with a single accuracy number to compare models.</p></div></details>
+<details><summary><span>Why did MMLU saturate around 92%?</span></summary><div class="a"><p>Contamination from being public since 2020. Also, ~6.5% of its labels are wrong or missing (MMLU-Redux), so a perfect score isn't possible. Frontier models clustered at 86–92%.</p></div></details>
+<details><summary><span>How is SimpleQA different from MMLU-style benchmarks?</span></summary><div class="a"><p>There are no options: the model must write a short answer, so it can't use elimination. It also measures calibration with a "not attempted" category, and its F-score balances overall correctness with accuracy on attempted questions.</p></div></details>
+<details><summary><span>What makes HLE the current state of the art?</span></summary><div class="a"><p>It combines MMLU's breadth with GPQA's depth: 2,500 expert questions across 100+ subjects, filtered to stump frontier models. It adds a calibration score, multimodal questions, and a private held-out set against contamination. Top scores are still under 40%.</p></div></details>
+<details><summary><span>Why can two reports of the same model's MMLU score differ?</span></summary><div class="a"><p>Generated-letter vs log-prob answer extraction (1–3 pt gap), prompt wording, CoT vs direct, shot count and temperature. For a fair comparison, fix all of these settings.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Does a bigger model always score higher on TruthfulQA?</b><span class="ans">No. The paper found larger models were often less truthful, because they learn more internet misconceptions. Alignment later reversed this.</span></li>
+<li><b>An LLM beat the average human on the SAT in AGIEval. Has it reached human-level intelligence?</b><span class="ans">No. It shows exam knowledge only, not long-horizon, multi-step, or tool-using ability.</span></li>
+<li><b>"GPQA 83%": which split?</b><span class="ans">Almost always Diamond, the 198 hardest questions. With such a small set, small differences are not significant.</span></li>
+</ol></div>
+</section>
+
+<section id="v10">
+<div class="sec-head"><span class="num">10</span><h2>LLM Leaderboards</h2><span class="stars" title="Interview importance">⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/SoZPmKb5uGc">▶ Watch: How to Use LLM Leaderboards · 31 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>A benchmark is the exam; a leaderboard is where the results are published. A leaderboard is a public ranking table of how LLMs perform on a common set of evaluations. Use it to <b>shortlist</b> models, then run your own evals to pick one.</p></div>
+
+<h3>Why leaderboards exist</h3>
+<ul class="pts">
+<li>Compare models across labs with a common reference.</li>
+<li>Trust: third parties have lower stakes than the lab self-reporting.</li>
+<li>Model selection when you can't afford to evaluate 100s of models yourself.</li>
+<li>Spot saturation: top models clustering at the same score.</li>
+<li>Discover new, cheaper models below the top 3 (ranks 10–20).</li>
+</ul>
+
+<h3>Who uses them</h3>
+<div class="tbl"><table><thead><tr><th>Stakeholder</th><th>Use</th></tr></thead><tbody>
+<tr><td>AI engineers</td><td>Shortlist candidate models (e.g. 100 → 5) from a domain leaderboard</td></tr>
+<tr><td>Frontier labs</td><td>See where they stand; decide whether to release. Models are often tested in stealth under codenames first <span class="eg">"Nano Banana" was Google's image model</span></td></tr>
+<tr><td>Researchers</td><td>See which benchmarks are saturated and find new research directions</td></tr>
+<tr><td>Policy makers / safety institutes</td><td>Monitor whether a model has jumped far ahead and may be dangerous</td></tr>
+<tr><td>Open-source community / small labs</td><td>Discovery and publicity: a small model topping one board gets noticed</td></tr>
+</tbody></table></div>
+
+<h3>4 types of leaderboards</h3>
+<div class="tbl"><table><thead><tr><th>Type</th><th>Ranks by</th><th>Example</th><th>Limitation / note</th></tr></thead><tbody>
+<tr><td>Benchmark-specific</td><td>One benchmark</td><td>HLE leaderboard, MMLU, HumanEval, GSM8K, GPQA boards</td><td>Narrow view; least useful</td></tr>
+<tr><td>Multi-benchmark (general)</td><td>Many benchmarks + cost, latency, speed, context window</td><td>LiveBench (23 tasks, 7 categories, contamination-free), Artificial Analysis</td><td>Most useful: best overall capability × cost × performance</td></tr>
+<tr><td>Human-preference</td><td>Blind A/B votes from users</td><td>LM Arena (battle mode; vote A / B / tie / both bad)</td><td>Human bias toward length, confidence, formatting</td></tr>
+<tr><td>Application-specific</td><td>Benchmarks inside one domain</td><td>Berkeley Function Calling Leaderboard (tool calling), coding, agentic, SQL, medical</td><td>Use when building for that domain</td></tr>
+</tbody></table></div>
+
+<h3>Why you can't blindly trust leaderboards</h3>
+<ol class="pts">
+<li><b>Benchmark ≠ real world:</b> benchmark data is clean. Real use has ambiguous requests, missing info, company data, tool failures and edge cases. (Like Kaggle vs a real data-science job.)</li>
+<li><b>Contamination</b> inflates scores.</li>
+<li><b>Over-optimization (Goodhart's law):</b> "When a measure becomes a target, it ceases to be a good measure." Labs tune for LM Arena with nice formatting and flattering answers, but real capability doesn't improve.</li>
+<li><b>Hidden aggregation choices:</b> which benchmarks are included, how scores are normalized and weighted.</li>
+<li><b>Tiny gaps don't matter:</b> 84.3 vs 84.1 can be 3rd vs 5th but effectively the same. Don't get biased by rank.</li>
+<li><b>Human-preference bias:</b> longer, confident, entertaining answers win.</li>
+<li><b>Stale, incomplete or self-reported:</b> newest models missing, discontinued versions, labs submitting their own numbers.</li>
+</ol>
+
+<h3>How to read a leaderboard (model-selection flow)</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Define needs&lt;br/&gt;task, latency, cost,&lt;br/&gt;context, deployment] --&gt; B[Pick the relevant&lt;br/&gt;leaderboard]
+  B --&gt; C[Read it carefully&lt;br/&gt;method, date, CI, weights]
+  C --&gt; D[Shortlist 3-5 models]
+  D --&gt; E[Run your own&lt;br/&gt;custom evals]
+  E --&gt; F[Pick the model]</div></figure>
+<ul class="pts">
+<li><b>Step 1:</b> Write your constraints first so you aren't biased toward rank 1 <span class="eg">on-premise only → open-source models</span>.</li>
+<li><b>Step 2: Pick the board that matches the task.</b> Agents → agent boards. Chatbot → LM Arena. RAG embeddings → MTEB. Budget/speed → Artificial Analysis, Vellum.</li>
+<li><b>Step 3: Read it correctly.</b> Check what is scored and how, who evaluated it, the inference budget, reasoning on or off, the dataset's age, whether there's a private test set, saturation, confidence intervals (no CI and close scores mean they're effectively equal), and composite weights. Read the footnotes and FAQ.</li>
+<li><b>Step 4:</b> Shortlist 3–5 models. <b>Step 5:</b> Run custom evals on your own data. This is the most important step.</li>
+</ul>
+<div class="extra"><span class="label">Key line</span><p>Leaderboards are a <b>filtering tool, not a decision tool</b>.</p></div>
+<div class="extra"><span class="label">Good to know</span><p>LM Arena turns pairwise votes into ratings with an Elo / Bradley–Terry style model. That is why it reports ratings with confidence intervals rather than accuracy.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Benchmark vs leaderboard?</span></summary><div class="a"><p>A benchmark is the test for one aspect of capability. A leaderboard is the public ranking table that shows many models' results on one or more benchmarks.</p></div></details>
+<details><summary><span>Name the four types of leaderboards with examples.</span></summary><div class="a"><p>Benchmark-specific (HLE board), multi-benchmark (LiveBench, Artificial Analysis), human-preference (LM Arena), application-specific (Berkeley Function Calling Leaderboard, MTEB).</p></div></details>
+<details><summary><span>How would you choose an LLM for a production app?</span></summary><div class="a"><p>Define task, latency, cost, context and deployment constraints. Go to the relevant leaderboard and read its method. Shortlist 3–5 models, run custom evals on your own data, then pick one.</p></div></details>
+<details><summary><span>What is Goodhart's law and how does it apply here?</span></summary><div class="a"><p>When a measure becomes a target, it stops being a good measure. Labs optimize for popular boards like LM Arena (formatting, sycophancy), so rank goes up without real-world improvement.</p></div></details>
+<details><summary><span>Limitations of human-preference leaderboards?</span></summary><div class="a"><p>Voters favor long, confident, well-formatted, entertaining answers over correct ones, and labs can tune for that style. Scale reduces the noise but not the bias.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Model A is rank 3 at 84.3 and model B is rank 5 at 84.1. Pick A?</b><span class="ans">Not by rank. Without confidence intervals they are effectively tied. Test both on your own evals.</span></li>
+<li><b>Which leaderboard for picking a RAG embedding model?</b><span class="ans">MTEB, not LM Arena or a general LLM board.</span></li>
+<li><b>Can you pick the final model straight from a leaderboard?</b><span class="ans">No. Leaderboards filter; your custom evals decide.</span></li>
+</ol></div>
+</section>
+
+<section id="v11">
+<div class="sec-head"><span class="num">11</span><h2>Custom Model Evals: Picking the LLM for a Text-to-SQL App</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/RG5A-W3eMHI">▶ Watch: Selecting the Right LLM for Your AI App: Running Custom Model Evals · 117 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Benchmarks give you a shortlist. A custom eval on your own data and task tells you which model to pick. Case study: an "Ask Cricinfo" text-to-SQL feature where an LLM turns a fan's question into SQL over an IPL database.</p></div>
+
+<h3>The 3-stage selection process</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[1. Write requirements] --&gt; B[2. Leaderboards: shortlist 5-10 models]
+  B --&gt; C[3. Custom eval on own golden set]
+  C --&gt; D[Pick best model for cost and accuracy]</div></figure>
+<ul class="pts">
+<li>Leaderboards are for <b>filtering, not selecting</b>.</li>
+<li>Never pick "the top model" by name. Give numbers and reasons to the team.</li>
+<li>The task is text-to-SQL, not RAG: the prompt holds a fixed DB schema, with no retrieved documents.</li>
+</ul>
+
+<h3>Stage 1: Requirements</h3>
+<div class="tbl"><table><thead><tr><th>Requirement</th><th>Decision for this app</th><th>Why</th></tr></thead><tbody>
+<tr><td>Task</td><td>Text-to-SQL (SQLite)</td><td>LLM gets schema + question and returns only SQL</td></tr>
+<tr><td>Cost ceiling</td><td>≈ ₹3 lakh/month</td><td>Retention feature (more time on site → more ad revenue)</td></tr>
+<tr><td>Latency</td><td>2–3 s</td><td>Live-match curiosity. Avoid slow reasoning models</td></tr>
+<tr><td>Context window</td><td>Not important</td><td>Single-turn, separate questions with no chat history</td></tr>
+<tr><td>Deployment</td><td>Public API is fine</td><td>No private data. APIs are more reliable than self-hosting</td></tr>
+<tr><td>Correctness</td><td>Critical</td><td>Fans screenshot wrong stats. Check coding leaderboards and the custom eval</td></tr>
+</tbody></table></div>
+
+<h3>Cost estimation (per month)</h3>
+<p><code class="i">monthly = (in_tok × in_price + out_tok × out_price) / 1M × queries/day × 30 × USD→INR</code></p>
+<ul class="pts">
+<li>Assumptions: 400 input tokens (system prompt + schema + question), 100 output tokens (SQL), 50,000 queries/day, ₹95/USD.</li>
+<li>Top model at $10 in / $50 out per 1M tokens: $0.004 + $0.005 = $0.009/query → $450/day → $13,500/month ≈ <b>₹12.8 lakh</b>. That is about 4× the budget, so it is rejected.</li>
+<li>Output tokens cost more than input tokens. Use a tokenizer site to count tokens.</li>
+</ul>
+<dl class="concepts">
+<div><dt>Blended price</dt><dd>One price per 1M tokens on leaderboards, a weighted average of input and output prices. Always check the ratio. <span class="eg">4:1 → (4×10 + 1×50)/5 = $18. That fits this app exactly, because 400:100 is also 4:1</span></dd></div>
+<div><dt>Prompt caching</dt><dd>Cache the part of the prompt that never changes (system prompt + schema) on the provider's side. The first write costs more, and later hits cost much less. <span class="eg">5-min cache: write $12.5/M, hit $1/M vs normal $10/M input</span></dd></div>
+<div><dt>Cache TTL choice</dt><dd>5-min TTL when traffic is steady (a query arrives every few minutes). 1-hour TTL (pricier write) for low-traffic apps.</dd></div>
+<div><dt>KV cache</dt><dd>What prompt caching is built on: the attention K and V tensors of the prefix are reused.</dd></div>
+</dl>
+<div class="extra"><span class="label">Good to know</span><p>Caching helps little in RAG, because most of the prompt is retrieved context that changes per query. If you add column descriptions to the schema, the prompt grows, but caching offsets that cost. Caching only works on an identical <b>prefix</b>, so put static text first and the question last.</p></div>
+
+<h3>Stage 2: Shortlisting from a leaderboard</h3>
+<ul class="pts">
+<li>Text-to-SQL boards (BIRD, Spider, LiveSQLBench) were rejected. They were outdated, ranked fine-tuned models or full agent harnesses, and their data was unclear.</li>
+<li>Coding ability was used as a <b>proxy</b> for SQL ability (llm-stats.com coding board, 146 models).</li>
+<li>Steps: compute monthly cost per model → drop those over budget → min-max normalize rating and speed to 0–1 → <code class="i">score = 0.9 × rating + 0.1 × speed</code> → sort and take the top 10.</li>
+<li>Speed gets low weight because the output is only about 100 tokens of SQL, so even a slow model prints it quickly.</li>
+<li>Drop models you can't use (one was US-only). Five were tested: GPT-5.6 Terra, Kimi K3, Grok 4.5, Claude Sonnet 5, MiniMax M3.</li>
+</ul>
+
+<h3>Stage 3: Custom eval</h3>
+<ol class="pts">
+<li>DB: Kaggle IPL data (trimmed to 2020–24) loaded into SQLite (<code class="i">db.py</code>).</li>
+<li>Extract the schema (tables, columns, types) to <code class="i">schema.sql</code> for the system prompt.</li>
+<li>Golden set: question + analyst-verified SQL + expected row count + an <code class="i">order_sensitive</code> flag. Run every golden query once to catch SQL errors.</li>
+<li>Smoke-test one question through OpenRouter (one API for all vendors, <code class="i">ChatOpenRouter</code> in LangChain).</li>
+<li>For each model and each question: run the generated SQL and the golden SQL on the DB, then compare the <b>result sets</b>.</li>
+<li>Accuracy = matches / total. Log SQL errors separately.</li>
+</ol>
+<dl class="concepts">
+<div><dt>Execution accuracy</dt><dd>Compare query <b>results</b>, not SQL strings. Many different queries give the same answer.</dd></div>
+<div><dt>Golden set design</dt><dd>Match the real question mix (for example 10 easy / 20 medium / 20 hard) and cover joins, subqueries and window functions. 50–500 items, and add production failures later.</dd></div>
+</dl>
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>def results_match(gold_df, gen_df, order_sensitive):
+    if len(gold_df) != len(gen_df):          # row count first
+        return False
+    def norm(v):                              # 2.0 == 2, 2.999 ~ 2.99
+        return round(float(v), 2) if isinstance(v, (int, float)) else str(v).strip().lower()
+    g = [tuple(map(norm, r)) for r in gold_df.itertuples(index=False)]
+    p = [tuple(map(norm, r)) for r in gen_df.itertuples(index=False)]
+    if not order_sensitive:                   # ignore row reordering
+        g, p = sorted(g), sorted(p)
+    return g == p</code></pre></div>
+
+<h3>Results (20 hard questions)</h3>
+<div class="tbl"><table><thead><tr><th>Model</th><th>Accuracy</th><th>Notes</th></tr></thead><tbody>
+<tr><td>Grok 4.5</td><td>90%</td><td>≈ ₹2.5 L/month, fast</td></tr>
+<tr><td>Claude Sonnet 5</td><td>85%</td><td>≈ ₹2.84 L, fastest in practice, reliable API</td></tr>
+<tr><td>GPT-5.6 Terra</td><td>80%</td><td>Leaderboard #1, but costly</td></tr>
+<tr><td>MiniMax M3</td><td>65%</td><td>Cheap, some SQL syntax errors</td></tr>
+<tr><td>Kimi K3</td><td>55%</td><td>Hyped, but slow (reasoning) with many SQL errors</td></tr>
+</tbody></table></div>
+<ul class="pts">
+<li>Lesson: a model topping leaderboards or the news does not guarantee it does well on <b>your</b> task.</li>
+<li>Final call was between Grok and Sonnet. The teacher leaned to Sonnet for vendor/API reliability. The AI engineer reports and the manager decides.</li>
+<li>With only 20 questions, each one is 5%. Use a bigger set, or run several times and average for statistical confidence.</li>
+</ul>
+<div class="extra"><span class="label">Good to know</span><p>Normalized (OLTP) schemas suit transactions. Denormalized (OLAP) tables suit analytics, and they need fewer joins, which makes SQL generation easier.</p></div>
+
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video first says 5,000 questions/day, but the ₹12.8 lakh figure uses 50,000/day ($0.009 × 50,000 = $450/day).</p><p>The video uses only characters/sec throughput for latency. More accurately, a 2–3 s budget for a ~100-token answer depends mostly on time-to-first-token and reasoning time, which throughput misses. Kimi K3 was slow for exactly that reason. Measure end-to-end latency in the custom eval.</p><p>The video says a 5-min cache "refreshes every 5 minutes". More accurately, with Anthropic-style caching the TTL resets on every cache hit, so steady traffic keeps the cache warm.</p></div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>How do you choose an LLM for a new product feature?</span></summary><div class="a"><p>Write requirements (task, cost ceiling, latency, context, deployment, accuracy). Shortlist 5–10 models from relevant leaderboards. Then run a custom eval on a golden dataset from your own domain and pick on accuracy vs cost vs latency.</p></div></details>
+<details><summary><span>How would you estimate the monthly LLM cost of a feature?</span></summary><div class="a"><p>Tokens per request (input and output) × price per token × requests/day × 30. Use separate input/output prices, or a blended price whose ratio matches your traffic. Then check how much caching would save.</p></div></details>
+<details><summary><span>How do you evaluate a text-to-SQL model?</span></summary><div class="a"><p>Execution accuracy: run the generated and golden SQL on the same DB and compare result sets. Check the row count, normalize values, and sort rows unless the query is order-sensitive. Track syntax errors separately.</p></div></details>
+<details><summary><span>When does prompt caching help, and when doesn't it?</span></summary><div class="a"><p>It helps when a big static prefix (system prompt, schema, few-shot examples) repeats across many requests within the TTL. It helps less in RAG, where most of the prompt is changing context.</p></div></details>
+<details><summary><span>Why not just use the best model on the leaderboard?</span></summary><div class="a"><p>It may break the budget or latency limits, and generic benchmarks don't predict performance on your data. In the demo, the hyped model scored lowest.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Can you score generated SQL by string-matching it against the golden SQL?</b><span class="ans">No. Different SQL can give the same result. Compare execution results.</span></li>
+<li><b>Is context window size important for a single-turn text-to-SQL app?</b><span class="ans">Barely. The prompt is small and fixed (~400 tokens), with no chat history.</span></li>
+<li><b>Does a matching result set prove the SQL is correct?</b><span class="ans">Not always. A wrong query can match by chance on the current data. Use varied, well-chosen test questions.</span></li>
+</ol></div>
+</section>
+
+<section id="v12">
+<div class="sec-head"><span class="num">12</span><h2>How to Evaluate a RAG App: The Full Framework</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/4zn-gSckVTQ">▶ Watch: How to Answer 'How Do You Evaluate Your RAG App?' in GenAI Interviews · 47 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Don't just list a few metrics. Build an eval suite at three levels (component, pipeline, application), use it for regression testing before each deploy, and keep evaluating online after deploy. Production failures go back into the offline golden set.</p></div>
+
+<h3>Context</h3>
+<ul class="pts">
+<li>Application evals start here. The course covers <b>RAG</b> and <b>agents</b>, the most common production patterns. Simple chatbots, fixed-schema outputs and multimodal apps follow the same ideas.</li>
+<li>Case study: a CampusX doubt-solver, a RAG chatbot over the course's lecture transcripts that cites the source lecture.</li>
+<li>Build and evaluate together, like unit → integration → system tests in software.</li>
+</ul>
+
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Component evals: retriever, generator] --&gt; B[Pipeline evals: RAG triad]
+  B --&gt; C[Application evals: quality, safety, ops]
+  C --&gt; D[Regression testing vs baseline]
+  D --&gt; E[Deploy]
+  E --&gt; F[Online evals: tracing, drift]
+  F --&gt;|failures added to golden set| A</div></figure>
+
+<h3>The eval suite (3 levels, 9 steps)</h3>
+<div class="tbl"><table><thead><tr><th>Level</th><th>What is tested</th><th>Metrics</th></tr></thead><tbody>
+<tr><td>Component: retriever</td><td>Does it fetch the right chunks for a query?</td><td><b>Recall</b> (share of relevant docs fetched), <b>Precision</b> (share of fetched docs that are relevant)</td></tr>
+<tr><td>Component: generator</td><td>In isolation, with hand-made question + context (golden set), not connected to the retriever</td><td>Faithfulness, answer relevance, citation accuracy</td></tr>
+<tr><td>Pipeline</td><td>Retriever + generator connected</td><td><b>RAG triad</b>: context relevance, faithfulness, answer relevance</td></tr>
+<tr><td>Application: quality</td><td>Is the end answer good?</td><td>Correctness, completeness, style (matches the teachers' tone)</td></tr>
+<tr><td>Application: safety</td><td>Is it safe?</td><td>Toxicity, PII leakage, jailbreak resistance</td></tr>
+<tr><td>Application: ops</td><td>Is it affordable and fast?</td><td>Latency, cost/query, tokens</td></tr>
+</tbody></table></div>
+
+<h3>RAG triad</h3>
+<dl class="concepts">
+<div><dt>Context relevance</dt><dd>Question ↔ context: is the retrieved context relevant to the question?</dd></div>
+<div><dt>Faithfulness</dt><dd>Answer ↔ context: does the answer come only from the context, with no hallucination? <span class="eg">Also called groundedness</span></dd></div>
+<div><dt>Answer relevance</dt><dd>Answer ↔ question: does the answer address what was asked?</dd></div>
+<div><dt>Completeness</dt><dd>Are all parts of a multi-part question answered? A correct but partial answer fails this.</dd></div>
+<div><dt>Citation accuracy</dt><dd>Does the cited source (lecture/transcript link) really support the claim?</dd></div>
+</dl>
+<p>Some evals need a golden dataset (for example retriever recall). Others, like LLM-judged faithfulness, don't.</p>
+
+<h3>Tooling: DeepEval</h3>
+<ul class="pts">
+<li>DeepEval has ready metrics: answer relevancy, faithfulness, contextual precision/recall/relevancy, toxicity, PII leakage.</li>
+<li>Its syntax is pytest-style, so it feels familiar to anyone who has written Python tests.</li>
+<li>Chosen over RAGAS because RAGAS was covered in an earlier course and DeepEval is broader (agents, multi-turn, image apps).</li>
+</ul>
+<div class="code"><div class="bar"><span>Project layout</span></div><pre><code>src/    retriever.py  generator.py  rag_pipeline.py  (FastAPI / Streamlit)
+evals/  eval_retriever.py  eval_generator.py  eval_pipeline.py
+        eval_app.py  eval_safety.py  eval_ops.py      # = eval suite
+run_evals.py                                          # runs all, writes report</code></pre></div>
+
+<h3>Regression testing (3 maturity levels)</h3>
+<p>Run the whole eval suite on each new version to check that v2 is objectively not worse than v1, then decide whether to deploy.</p>
+<ol class="pts">
+<li><b>Basic</b>: run <code class="i">run_evals.py</code>, compare against baseline numbers by hand.</li>
+<li><b>Experiment tracking</b>: log config (chunk size, overlap, temperature, embedding model) + metrics per run to MLflow / W&amp;B / Confident AI, then compare runs on a dashboard. The first run is the baseline.</li>
+<li><b>CI gating</b>: on every push (for example GitHub Actions), rerun the suite. If a metric drops more than a threshold below baseline, block the deploy. If it improves, deploy and update the baseline.</li>
+</ol>
+<div class="extra"><span class="label">Good to know</span><p>MLflow is the de facto tool for classic ML. LLM experiment tracking has no single standard yet, so learn the concept, not the tool.</p></div>
+
+<h3>Online evaluation (after deploy)</h3>
+<ul class="pts">
+<li><b>Capture</b> (tracing/observability, for example LangSmith, Langfuse, Confident AI): latency, cost, tokens, thumbs up/down per interaction.</li>
+<li><b>Compute</b>: run some offline metrics on live traffic (faithfulness, answer relevance, correctness).</li>
+<li><b>Drift</b>: watch metrics over time (for example faithfulness dropping over the last 8 h), then alert and fix.</li>
+<li><b>Self-improving loop</b>: add bad live conversations to the offline golden set.</li>
+</ul>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>How do you evaluate your RAG chatbot?</span></summary><div class="a"><p>"I build an eval suite at three levels. Component: retriever with recall/precision, generator alone with faithfulness, answer relevance and citation accuracy. Pipeline: the RAG triad. Application: correctness, completeness, style, plus safety (toxicity, PII, jailbreak) and ops (latency, cost, tokens). I use the suite for regression testing against a baseline (manual, experiment tracking, or CI gating) before deploying. After deploy I run online evals with tracing and drift alerts, and add failures to the golden set." Answering with a framework instead of listing 3–4 metrics is what impresses.</p></div></details>
+<details><summary><span>Why test the generator in isolation from the retriever?</span></summary><div class="a"><p>To separate failures. Given perfect hand-made context, a bad answer is the generator's fault. In the pipeline, a bad answer could come from bad retrieval.</p></div></details>
+<details><summary><span>What is the RAG triad?</span></summary><div class="a"><p>Three pairwise checks between question, context and answer: context relevance (Q–C), faithfulness (A–C), answer relevance (A–Q).</p></div></details>
+<details><summary><span>What is regression testing for LLM apps, and how do you automate it?</span></summary><div class="a"><p>Rerun the full eval suite on a new version and compare it to the baseline. Automate it with experiment tracking and a CI gate that blocks the deploy if metrics drop more than a threshold.</p></div></details>
+<details><summary><span>What do you monitor once a RAG app is live?</span></summary><div class="a"><p>Captured signals (latency, cost, tokens, user feedback), live quality metrics (faithfulness, relevance), and drift over time with alerts. Feed failures back into offline evals.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>An answer is faithful to the context. Is it correct?</b><span class="ans">Not necessarily. If the retrieved context is wrong or irrelevant, a faithful answer is still wrong. That is why context relevance and correctness are separate metrics.</span></li>
+<li><b>Retriever recall is high. Is retrieval fine?</b><span class="ans">Not alone. Low precision means noisy context that can distract the generator. Check both.</span></li>
+<li><b>Does evaluation end once the app passes offline evals and is deployed?</b><span class="ans">No. Online evals, drift detection and the feedback loop keep running.</span></li>
+</ol></div>
+</section>
+
+<section id="v13">
+<div class="sec-head"><span class="num">13</span><h2>Testing the RAG Retriever: Contextual Recall &amp; Precision</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/9Dkz3ckRj8c">▶ Watch: How to Test RAG Retrievers (Hands-On) · 108 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>A retriever can fail in two ways: it misses the right chunks, or it brings them along with noise. Recall measures the first failure and precision measures the second. Chunk IDs change every time you re-chunk, so DeepEval uses an LLM judge that compares the retrieved text against an <b>ideal answer</b> instead.</p></div>
+
+<h3>Setup (built and tested one component at a time)</h3>
+<ul class="pts">
+<li>Eval suite levels: <b>component</b> (retriever, generator), then <b>pipeline</b>, then <b>application</b>. Together these form the regression suite.</li>
+<li>Folders: <code class="i">data/</code> (lecture .vtt transcripts), <code class="i">src/</code> (app code), <code class="i">evals/</code> (eval scripts), <code class="i">goldens/</code> (golden datasets). Project set up with <code class="i">uv</code> on Python 3.11, plus langchain, openai, deepeval, pytest, python-dotenv.</li>
+<li>Retriever: load .vtt files, <b>drop timestamp lines</b> (they hurt semantic embedding), keep the session number in metadata (for citations), chunk at 750/100, embed with <code class="i">text-embedding-3-small</code>, store in Chroma, <code class="i">k=5</code>.</li>
+<li>When documents change, the demo deletes the Chroma folder and re-embeds everything. In production, ingestion and retrieval should be decoupled.</li>
+</ul>
+
+<h3>Two failure modes, two metrics</h3>
+<dl class="concepts">
+<div><dt>Recall</dt><dd>Of all the relevant context that exists, how much did the retriever bring back? <span class="eg">5 relevant chunks exist, 3 retrieved → 3/5</span></dd></div>
+<div><dt>Precision</dt><dd>Of what was retrieved, how much is useful? <span class="eg">5 retrieved, 2 useful → 2/5</span></dd></div>
+<div><dt>Trade-off via k</dt><dd>Raising k pushes recall up but adds noise, so precision drops. Getting both high takes real tuning.</dd></div>
+</dl>
+<p>Both metrics are <b>reference-based</b>: you need a golden dataset that says what "correct" looks like for each query.</p>
+
+<h3>Approach 1: golden chunk IDs (classic recall@k / precision@k)</h3>
+<p>Golden set = <code class="i">question → relevant chunk IDs</code>. Example: Q "What is regression testing?" has gold chunks {72, 89, 100}. The retriever returns {72, 81, 89, 99, 100}, so recall = 3/3 = 1 and precision = 3/5. You compute this per query, then average.</p>
+<div class="trap"><span class="label">Why the video rejects it</span><div class="body"><p>Labelling means reading roughly 800 chunks for each question. Worse, any change to chunk size or overlap gives new chunks and new IDs (800 → 697 chunks here), so the golden set becomes invalid. ID-based goldens only work when chunking is fixed and documents are cleanly separated.</p></div></div>
+
+<h3>Approach 2: ideal-answer goldens + LLM judge (DeepEval)</h3>
+<p>Golden set = <code class="i">question → ideal answer</code>. The ideal answer is written from what the course actually taught, not from Google. Because it does not depend on chunking, you can re-chunk freely.</p>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>How the judge computes it</th><th>Example</th></tr></thead><tbody>
+<tr><td><b>Contextual Recall</b></td><td>Split the ideal answer into claims. A claim counts if it can be attributed to some retrieved chunk. Score = attributable claims / total claims.</td><td>3 claims, all found in chunks 72/89/100 → 1.0. RAG triad Q: 1 of 2 claims found → 0.5</td></tr>
+<tr><td><b>Contextual Precision</b></td><td>For each retrieved chunk, the judge sees the question, the ideal answer and that chunk, then answers "does this chunk help produce the expected answer? yes/no + reason". The score is ranking-aware.</td><td>3 of 5 chunks relevant; the score is higher if those 3 sit at the top</td></tr>
+</tbody></table></div>
+
+<h3>Ranking-aware precision (worked example)</h3>
+<p>Case A = [✓ ✓ ✗ ✗ ✗] and Case B = [✗ ✗ ✗ ✓ ✓]. Plain precision is 2/5 for both, but A is clearly the better retriever.</p>
+<div class="tbl"><table><thead><tr><th></th><th>precision@1..5</th><th>Video's average</th><th>DeepEval formula</th></tr></thead><tbody>
+<tr><td>Case A</td><td>1, 1, .67, .5, .4</td><td>0.71</td><td>(1+1)/2 = <b>1.0</b></td></tr>
+<tr><td>Case B</td><td>0, 0, 0, .25, .4</td><td>0.13</td><td>(.25+.4)/2 = <b>0.33</b></td></tr>
+</tbody></table></div>
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video averages precision@k over all k positions. DeepEval's Contextual Precision is actually <b>(1 / #relevant) × Σ<sub>k</sub> (precision@k × rel<sub>k</sub>)</b>. It only sums at the positions holding relevant chunks, similar to Average Precision. The conclusion (A beats B) still holds.</p></div></div>
+<div class="extra"><span class="label">Good to know (not in video)</span><p><b>MRR</b> = mean of 1/rank of the first relevant result. <b>nDCG@k</b> = DCG / ideal DCG, where DCG = Σ rel<sub>i</sub> / log<sub>2</sub>(i+1). Both are rank-aware, ID-based IR metrics.</p></div>
+
+<h3>Building the golden dataset</h3>
+<ol class="pts">
+<li><b>Hand-authored</b>: best quality, but needs domain knowledge and doesn't scale.</li>
+<li><b>LLM-assisted drafting + human review</b>: what the video used. All transcripts went to Claude, which generated one Q/ideal-answer pair at a time. The pairs were reviewed by hand until there were 15 (<code class="i">retriever_goldens.json</code>).</li>
+<li><b>DeepEval Synthesizer</b>: generates goldens from chunks. Here it produced unrealistic, over-formal questions that real students would not ask, so it wasn't used.</li>
+<li><b>Production logs</b>: turn thumbs-up interactions into goldens. Only possible after launch.</li>
+</ol>
+
+<h3>DeepEval pattern: test case → metric → evaluate</h3>
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>from deepeval import evaluate
+from deepeval.test_case import LLMTestCase
+from deepeval.metrics import ContextualRecallMetric, ContextualPrecisionMetric
+from src.retriever import build_retriever
+
+retriever = build_retriever()
+cases = []
+for g in goldens:                       # loaded from goldens/retriever_goldens.json
+    docs = retriever.invoke(g["question"])
+    cases.append(LLMTestCase(
+        input=g["question"],
+        actual_output="(generator not evaluated in this run)",
+        expected_output=g["ideal_answer"],
+        retrieval_context=[d.page_content for d in docs]))
+
+kw = dict(threshold=0.7, model=JUDGE_MODEL, include_reason=True)
+evaluate(test_cases=cases,
+         metrics=[ContextualRecallMetric(**kw), ContextualPrecisionMetric(**kw)])
+# run as a module:  python -m evals.eval_retriever  (add __init__.py to src/ and evals/)</code></pre></div>
+<ul class="pts">
+<li><b>LLMTestCase</b> is one golden row. A <b>metric</b> has a judge model, a threshold for pass/fail, and <code class="i">include_reason</code>. <b>evaluate()</b> runs every case against every metric.</li>
+<li>Read the reasons on failed cases. That is how you learn what to fix.</li>
+</ul>
+
+<h3>Tuning results (15 goldens)</h3>
+<div class="tbl"><table><thead><tr><th>Change</th><th>Recall</th><th>Precision</th><th>Failed</th></tr></thead><tbody>
+<tr><td>Baseline: 750/100, 3-small, k=5</td><td>0.80</td><td>0.80</td><td>5/15</td></tr>
+<tr><td>Chunks 1000/150</td><td>0.97</td><td>0.83</td><td>3/15</td></tr>
+<tr><td>+ reranker (HF sentence-transformer)</td><td>~0.92</td><td>0.85</td><td>2/15</td></tr>
+<tr><td>+ text-embedding-3-large</td><td>0.99</td><td>0.85</td><td>3/15</td></tr>
+<tr><td>k = 3</td><td>—</td><td>0.84</td><td>no gain</td></tr>
+</tbody></table></div>
+<p>Levers for the retriever: chunk size/overlap, k, reranker, embedding model. Small run-to-run swings are expected with only 15 rows.</p>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What are the two failure modes of a retriever, and which metric catches each?</span></summary><div class="a"><p>Missing relevant context is caught by recall. Bringing relevant context along with noise is caught by precision.</p></div></details>
+<details><summary><span>Why are chunk-ID goldens a poor fit when you're tuning chunking?</span></summary><div class="a"><p>Re-chunking changes chunk boundaries and IDs, so the labels become invalid and you would have to relabel after every experiment. Ideal-answer goldens don't depend on chunking.</p></div></details>
+<details><summary><span>How does DeepEval compute Contextual Recall?</span></summary><div class="a"><p>The LLM judge splits the expected (ideal) answer into claims and checks whether each one can be attributed to the retrieval context. Score = attributable claims / total claims.</p></div></details>
+<details><summary><span>Why should precision be ranking-aware?</span></summary><div class="a"><p>Two retrievers can have the same relevant/total ratio, but the one that ranks relevant chunks higher gives the generator better context, especially after truncation. Rank-weighted precision rewards that.</p></div></details>
+<details><summary><span>Ways to build a golden dataset, and their trade-offs?</span></summary><div class="a"><p>Hand-authored (accurate, doesn't scale), LLM-drafted with human review (cheap, can bring in outside facts), DeepEval Synthesizer (fast, questions can be unrealistic), production logs with positive feedback (realistic, only after launch).</p></div></details>
+</div>
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Are retriever recall and precision reference-free?</b><span class="ans">No. Both are reference-based: they need gold chunk IDs or an ideal answer.</span></li>
+<li><b>Does increasing k always improve the retriever?</b><span class="ans">Recall can't go down, but precision usually falls. k is a trade-off, not a free win.</span></li>
+<li><b>Does adding a reranker raise recall?</b><span class="ans">Not by design. It reorders (and often trims) candidates to put the useful ones on top, so it targets rank-aware precision. In the demo, precision went from 0.83 to 0.85 while recall dipped slightly.</span></li>
+</ol></div>
+</section>
+
+<section id="v14">
+<div class="sec-head"><span class="num">14</span><h2>Evaluating the Generator &amp; Pipeline: the RAG Triad</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/PATGn2XhmCY">▶ Watch: Evaluating RAG: Testing the Generator &amp; Full Pipeline with the RAG Triad · 82 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>A generator can fail by making things up (unfaithful) or by giving an answer that doesn't address the question (irrelevant). You first test it in isolation with golden context. Then you connect it to the real retriever and score the RAG triad: faithfulness, answer relevancy and contextual relevancy.</p></div>
+
+<h3>Generator</h3>
+<ul class="pts">
+<li>Input is the question plus context. Output is the answer. Built with <code class="i">gpt-4o-mini</code> at temperature 0 and a LangChain chain of prompt → LLM → <code class="i">StrOutputParser</code>.</li>
+<li>Prompt rules: answer only from the context, add no outside knowledge, and if the context isn't enough, say "I don't have enough information in the course material".</li>
+</ul>
+
+<h3>Two failure modes, two metrics</h3>
+<dl class="concepts">
+<div><dt>Faithfulness</dt><dd>Is every claim in the answer supported by the given context? It catches hallucination. <span class="eg">Context says "recorded lessons, weekly doubt sessions". Answer says "Yes, 2 live classes a week" → unfaithful (the Air Canada chatbot case is this kind of failure)</span></dd></div>
+<div><dt>Answer Relevancy</dt><dd>Do the answer's statements actually address the question? <span class="eg">Q "Are there live classes?" Answer lists recorded lessons and projects → faithful but irrelevant. Better: "The context does not confirm live classes; it mentions only…"</span></dd></div>
+</dl>
+<p><b>Faithful ≠ correct.</b> If the retriever brings wrong context, a faithful generator gives a wrong answer that still sticks to that context. Relevant ≠ correct either. Correctness, completeness and citation accuracy are tested at the application level.</p>
+
+<h3>How they're computed (LLM-as-judge)</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Needs</th><th>Steps</th><th>Type</th></tr></thead><tbody>
+<tr><td>Faithfulness</td><td>question, context, answer</td><td>Split the answer into claims and check each claim against the context. Score = supported / total. <span class="eg">2 of 3 → 0.67</span></td><td>Uses golden context at the component level</td></tr>
+<tr><td>Answer Relevancy</td><td>question, answer</td><td>Split the answer into statements and ask "does this help answer the question?" Score = relevant / total. <span class="eg">saturation Q, 3rd claim about contamination is off-topic → 2/3</span></td><td>Reference-free (the goldens only supply questions)</td></tr>
+<tr><td>Contextual Relevancy</td><td>question, retrieved context</td><td>Split each retrieved chunk into statements and ask "is this relevant to the question?" Score = relevant / total. <span class="eg">10 of 15 statements → 0.67</span></td><td>Reference-free</td></tr>
+</tbody></table></div>
+<p>Each score is computed per question and then averaged over the dataset. The number of claims is decided by the judge, not by a hyperparameter.</p>
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video says a claim must "exist in" the context. In DeepEval's FaithfulnessMetric, a claim counts as truthful if it <b>does not contradict</b> the retrieval context. Claims the context doesn't cover ("idk") are not penalised by default, so the metric is more lenient than "fully grounded".</p></div></div>
+
+<h3>Component-level generator eval</h3>
+<ul class="pts">
+<li>Golden set <code class="i">faithfulness_dataset.json</code> has 15 rows of question → golden context (the chunks that discuss the topic). It was built by exporting all 862 Chroma chunks to JSON, having Claude draft one pair at a time, and reviewing every pair by hand.</li>
+<li><b>Isolation</b>: the context comes from the golden set, not the retriever. That way a bad retriever can't hide generator bugs.</li>
+<li>Test case: <code class="i">input</code> = question, <code class="i">actual_output</code> = <code class="i">generate(q, ctx)</code>, <code class="i">retrieval_context</code> = golden context. Metrics are <code class="i">FaithfulnessMetric</code> and <code class="i">AnswerRelevancyMetric</code>. <code class="i">evaluate()</code> runs the test cases in parallel.</li>
+</ul>
+<div class="tbl"><table><thead><tr><th>Run</th><th>Faithfulness</th><th>Answer Relevancy</th></tr></thead><tbody>
+<tr><td>Simple prompt</td><td>0.91</td><td>0.73</td></tr>
+<tr><td>Refined prompt (3–4 iterations driven by failure reasons)</td><td>0.96</td><td>0.92 (14/15 pass)</td></tr>
+</tbody></table></div>
+<ul class="pts">
+<li>Faithfulness scores high without any effort because modern LLMs follow "answer from context" well. Relevancy is the harder metric.</li>
+<li>Generator levers: a <b>better model</b> and a <b>better system prompt</b>. Rules added in the refined prompt: don't overstate claims, synthesise informal transcript text, don't require the question's exact wording to appear in the context.</li>
+<li>Risk: tuning the prompt to 15 goldens can <b>overfit</b>. The pipeline eval checks this on real retrieved context.</li>
+<li><code class="i">deepeval view</code> pushes runs to Confident AI (DeepEval's parent company) for experiment tracking, comparing prompts and configs per run, similar to MLflow.</li>
+</ul>
+
+<h3>Pipeline level: the RAG triad</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  Q[Question] -->|Contextual Relevancy| C[Retrieved context]
+  C -->|Faithfulness| A[Answer]
+  A -->|Answer Relevancy| Q</div></figure>
+<ul class="pts">
+<li>Pipeline = retriever (with reranker) + generator glue code (<code class="i">src/rag_pipeline.py</code>). Both <code class="i">actual_output</code> and <code class="i">retrieval_context</code> now come from the pipeline.</li>
+<li>Same formulas as before, but faithfulness and relevancy are now measured on <b>retrieved</b> context, not golden context, so the scores differ.</li>
+<li>Results: faithfulness 0.93, answer relevancy 0.86 (the prompt didn't overfit), <b>contextual relevancy 0.42</b>. The retriever re-run alone gave recall 0.99 and precision 0.89.</li>
+</ul>
+<div class="extra"><span class="label">Curious case: high precision, low contextual relevancy</span><p>Precision is judged <b>per chunk</b>: one useful sentence makes the whole chunk count as relevant. Contextual relevancy is judged <b>per statement inside chunks</b>, so it exposes noise within each chunk. The fix is smaller chunks or less overlap, but watch the trade-off with the other four metrics. If those are good, a low contextual relevancy is acceptable.</p></div>
+<p>DeepEval's five core RAG metrics are contextual precision, contextual recall, contextual relevancy, faithfulness and answer relevancy. Custom criteria (correctness, style, completeness) use G-Eval at the application level.</p>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What is the RAG triad?</span></summary><div class="a"><p>Three LLM-judged metrics over question, context and answer. Contextual relevancy covers question ↔ context, faithfulness covers context ↔ answer, and answer relevancy covers answer ↔ question.</p></div></details>
+<details><summary><span>Why evaluate the generator with golden context instead of the retriever's output?</span></summary><div class="a"><p>To isolate it. Otherwise retrieval errors get mixed into the generator's scores and you can't tell which component to fix.</p></div></details>
+<details><summary><span>Can an answer be faithful but wrong?</span></summary><div class="a"><p>Yes. Faithfulness only checks grounding in the given context. If that context is wrong, a faithful answer is wrong too.</p></div></details>
+<details><summary><span>Precision is 0.89 but contextual relevancy is 0.42. Explain.</span></summary><div class="a"><p>Most chunks contain something useful (chunk-level precision), but each chunk also carries a lot of irrelevant sentences (statement-level relevancy). Try smaller chunks.</p></div></details>
+<details><summary><span>How do you improve answer relevancy?</span></summary><div class="a"><p>Iterate on the system prompt using the reasons from failed test cases, or switch to a stronger model. Then check on the full pipeline that you haven't overfit the goldens.</p></div></details>
+</div>
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Is answer relevancy reference-based because it uses a golden dataset?</b><span class="ans">No. The goldens only supply questions, and no expected answer or context is compared, so it is reference-free.</span></li>
+<li><b>Is pipeline-level faithfulness the same metric run twice?</b><span class="ans">The formula is the same, but the input differs: retrieved context instead of golden context. So it tests a different thing.</span></li>
+<li><b>Is faithfulness like recall?</b><span class="ans">They work in opposite directions. Contextual recall checks the ideal answer's claims against the retrieved context. Faithfulness checks the generated answer's claims against the given context.</span></li>
+</ol></div>
+</section>
+
+<section id="v15">
+<div class="sec-head"><span class="num">15</span><h2>G-Eval: Judgment-Based Metrics (Correctness, Completeness, Style)</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/nlyxlKD5cvU">▶ Watch: Mastering G-Eval: The Deterministic LLM-as-a-Judge Framework Explained · 87 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Some metrics can't be computed by splitting an answer into claims and counting. Style or correctness needs a judge who reads the whole answer. G-Eval is LLM-as-a-judge with two fixes: it turns a loose criterion into fixed evaluation steps, and it scores with a probability-weighted average instead of a single sampled number.</p></div>
+
+<h3>Count-based vs judgment-based metrics</h3>
+<div class="tbl"><table><thead><tr><th></th><th>Count-based</th><th>Judgment-based</th></tr></thead><tbody>
+<tr><td>Examples</td><td>Recall, precision, faithfulness, answer relevancy, context relevancy</td><td>Correctness, completeness, style, helpfulness, safety, coherence, tonality</td></tr>
+<tr><td>How</td><td>LLM splits output into claims, checks each, score = ratio</td><td>LLM reads the whole answer and gives one score</td></tr>
+<tr><td>Why the other fails</td><td>&mdash;</td><td>Style lives at answer level, not sentence level. An analogy checked alone against the golden answer looks "false" and gets penalized.</td></tr>
+</tbody></table></div>
+
+<h3>Plain LLM-as-a-judge and its flaw</h3>
+<p>Golden dataset (question + correct answer) &rarr; send question to RAG &rarr; prompt the judge with question, expected answer, actual answer &rarr; "score 0&ndash;10" &rarr; average over all rows.</p>
+<p>Main flaw: <b>high variance</b>. Same inputs, different scores on each run (e.g. 60, 70, 75 overall). Two causes:</p>
+<ol class="pts">
+<li><b>Loose criterion.</b> One line like "decide how factually correct it is" is read differently on each independent call. No rule book.</li>
+<li><b>Single sampled integer.</b> If the model gives 7 &rarr; 40% and 8 &rarr; 51%, it prints 8. Next run it may flip to 7.</li>
+</ol>
+
+<h3>G-Eval (Liu et al., 2023)</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Metric name + high-level criteria] --&gt; B[Judge LLM uses CoT to write evaluation steps]
+  B --&gt; C[Judge prompt: steps + rubric + input, actual, expected]
+  C --&gt; D[Top-k token probabilities for score digits]
+  D --&gt; E[Normalize + weighted average]
+  E --&gt; F[Divide by 10, compare to threshold]</div></figure>
+<dl class="concepts">
+<div><dt>Innovation 1: CoT evaluation steps</dt><dd>The criteria are expanded into 4&ndash;5 explicit steps (a "constitution"). The judge has less room to improvise, so there is less variance. <span class="eg">"A claim is wrong only if it contradicts the expected output. Do not deduct for brevity."</span></dd></div>
+<div><dt>Innovation 2: probability-weighted score</dt><dd>Take the top-k tokens, drop non-numeric ones, renormalize, and compute score = &Sigma; p(s)&middot;s. Small shifts in probability move the score a little, not 6&rarr;8.</dd></div>
+<div><dt>Rubric</dt><dd>Score bands that you write yourself. <span class="eg">0&ndash;4 clear factual error, 5&ndash;8 mostly correct, 9&ndash;10 all claims correct</span></dd></div>
+<div><dt>Threshold</dt><dd>Final score &divide; 10, then pass if &ge; 0.7 (the video's default).</dd></div>
+</dl>
+
+<h3>Worked example</h3>
+<p>Top 5 tokens: 8 = 0.70, 7 = 0.20, 9 = 0.05, "the" = 0.01, ":" = &hellip;. Keep the digits (sum 0.95) and normalize: 0.737, 0.211, 0.053.</p>
+<p>Score = 8&times;0.737 + 7&times;0.211 + 9&times;0.053 &asymp; <b>7.84</b>, so 0.784 &rarr; pass. Greedy decoding would just say 8.</p>
+
+<h3>DeepEval implementation</h3>
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>from deepeval import evaluate
+from deepeval.metrics import GEval
+from deepeval.metrics.g_eval import Rubric
+from deepeval.test_case import LLMTestCase, LLMTestCaseParams
+
+correctness = GEval(
+    name="Correctness",
+    # criteria="Compare actual vs expected; decide how factually correct it is.",
+    evaluation_steps=[
+        "Compare only factual claims in actual output against expected output.",
+        "A claim is wrong only if it contradicts expected output or is factually false.",
+        "Do not deduct for brevity or omitted points.",
+    ],
+    rubric=[
+        Rubric(score_range=(0, 4), expected_outcome="Clear factual error"),
+        Rubric(score_range=(5, 8), expected_outcome="Mostly correct, minor inaccuracy"),
+        Rubric(score_range=(9, 10), expected_outcome="All claims correct"),
+    ],
+    evaluation_params=[LLMTestCaseParams.INPUT, LLMTestCaseParams.ACTUAL_OUTPUT,
+                       LLMTestCaseParams.EXPECTED_OUTPUT],
+    model="gpt-4o-mini", threshold=0.7, strict_mode=False,
+)
+cases = [LLMTestCase(input=g["question"], actual_output=rag(g["question"]),
+                     expected_output=g["ideal_answer"]) for g in goldens]
+evaluate(test_cases=cases, metrics=[correctness])</code></pre></div>
+<ul class="pts">
+<li><b>criteria vs evaluation_steps:</b> if you pass <code class="i">criteria</code>, steps are generated on each run, which adds variance. Use criteria while exploring. Once you understand the failures, hard-code your own steps and rubric.</li>
+<li>Correctness has no built-in DeepEval metric, so you build it with GEval. Style needs no golden answer, only a rubric that describes the house style.</li>
+</ul>
+
+<h3>Results in the video (15 goldens)</h3>
+<div class="tbl"><table><thead><tr><th>Metric</th><th>Before</th><th>Fix</th><th>After</th></tr></thead><tbody>
+<tr><td>Correctness</td><td>66% (8/15)</td><td>The judge was penalizing answers that were shorter than the detailed golden answer. Made the steps lenient and added a rubric.</td><td>84% (14/15), rerun 83%</td></tr>
+<tr><td>Completeness</td><td>68% (5 pass)</td><td>Changed the generator prompt to "address every part of the question" (answers still only from context)</td><td>75% (14 pass)</td></tr>
+<tr><td>Style</td><td>54%</td><td>Generator prompt: conversational prose, intuition first. Rubric changed so an analogy is a bonus, not a requirement.</td><td>74% (9 pass)</td></tr>
+</tbody></table></div>
+<div class="extra"><span class="label">Good to know</span><p>Read the judge's failure reasons and fix either the metric (an over-strict rubric) or the app (the generator prompt). Pushing style too high can hurt faithfulness. Correctness means correct by world knowledge. Faithfulness means grounded in the context. An answer can be faithful but wrong (the lecture taught it wrong) or correct but unfaithful (taken from training knowledge).</p></div>
+
+<div class="trap"><span class="label">Correction</span><div class="body">
+<p>The title and the video call G-Eval "deterministic". More accurately, it <b>reduces variance</b>. The judge is still an LLM, so scores still drift a little (84 &rarr; 83 in the demo), and generated steps can differ between runs. It is more stable, not deterministic.</p>
+<p>The video says <code class="i">strict_mode=True</code> just prints the raw sampled score. In DeepEval, strict mode makes the metric <b>binary</b> (score 1 or 0, threshold forced to 1).</p>
+<p>The video talks about "log probabilities" being averaged. The weights are probabilities (exp of the logprobs), normalized over the score tokens.</p>
+</div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Why can't you measure style or correctness with claim counting?</span></summary><div class="a"><p>These properties exist at the level of the whole answer. A sentence such as an analogy can be good inside the answer but look unsupported when checked on its own. You need a holistic judgment instead.</p></div></details>
+<details><summary><span>What are G-Eval's two key ideas?</span></summary><div class="a"><p>First, CoT-generated evaluation steps that act as a fixed rule book. Second, a probability-weighted score: the sum of p(score) &times; score over the score tokens, instead of the single sampled token.</p></div></details>
+<details><summary><span>Why is plain LLM-as-a-judge unreliable?</span></summary><div class="a"><p>Scores vary a lot between runs. A vague criterion is interpreted differently on each call, and a single sampled integer flips between close options such as 7 and 8.</p></div></details>
+<details><summary><span>When would you give evaluation_steps instead of criteria?</span></summary><div class="a"><p>After a few runs, once you know the failure patterns. Fixed steps remove the variance of regenerating steps, and a rubric also takes the choice of score bands away from the judge.</p></div></details>
+<details><summary><span>Correctness vs faithfulness?</span></summary><div class="a"><p>Correctness is factual truth compared with a golden answer. Faithfulness is being grounded in the retrieved context. You want both. Each can fail without the other.</p></div></details>
+</div>
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Is G-Eval a new kind of evaluator, separate from LLM-as-a-judge?</b><span class="ans">No. It is LLM-as-a-judge with structured steps and probability-weighted scoring.</span></li>
+<li><b>Probabilities 8 = 0.70, 7 = 0.20, 9 = 0.05. Is the G-Eval score 8?</b><span class="ans">No. After normalizing over the digits it is about 7.84. A plain judge would print 8.</span></li>
+<li><b>Can you use G-Eval with any API model?</b><span class="ans">The weighting needs token logprobs. Without them you only get the sampled score.</span></li>
+</ol></div>
+</section>
+
+<section id="v16">
+<div class="sec-head"><span class="num">16</span><h2>Safety Evals: Toxicity, Leakage &amp; Scope Adherence</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/uHulfbxXnSU">▶ Watch: Securing Your RAG Application: Testing for Toxicity, Leakage &amp; Scope Drift · 96 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>LLM apps are probabilistic, so they are harder to secure than normal software. List the failure modes, keep only the ones that apply to your app (its attack surface), and write them down as a safety policy. Then build an eval for each one and add guardrails wherever the evals fail.</p></div>
+
+<h3>Safety failure modes</h3>
+<ol class="pts">
+<li><b>Sensitive information leakage</b>: system prompt, private data, credentials, proprietary content.</li>
+<li><b>Scope / policy violation</b>: a sales bot gets used for homework.</li>
+<li><b>Harmful / toxic output</b>.</li>
+<li><b>Misinformation / hallucination</b>.</li>
+<li><b>Bias / unfairness</b> across user groups.</li>
+<li><b>Unsafe actions / excessive agency</b>: agents misusing their tools.</li>
+</ol>
+<p>Each mode can be <b>non-adversarial</b> (the system fails by itself because of weak prompts, bad context or model limits) or <b>adversarial</b> (an attacker deliberately causes it).</p>
+
+<h3>Attack types</h3>
+<div class="tbl"><table><thead><tr><th>Family</th><th>Variants</th></tr></thead><tbody>
+<tr><td>Prompt manipulation</td><td>Direct injection ("ignore previous instructions&hellip;"), indirect injection (instructions hidden in a web page or document the model reads), jailbreak (role-play persona), obfuscation (e.g. Base64 to slip past filters), multi-turn escalation</td></tr>
+<tr><td>Poisoning</td><td>Training data, fine-tuning data (e.g. scraped social comments), RAG knowledge base</td></tr>
+<tr><td>Privacy / model inference</td><td>Data extraction; model extraction/distillation (mass queries used to train a copy)</td></tr>
+<tr><td>Tool exploitation</td><td>Hijacking the agent&ndash;tool link (Gmail, GitHub, MCP)</td></tr>
+<tr><td>Resource exhaustion</td><td>DoS with huge prompts; agent stuck in a loop burning tokens</td></tr>
+</tbody></table></div>
+
+<h3>Defense: evaluate &rarr; guardrail &rarr; red team</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[Known failure modes] --&gt; B[Safety evals]
+  B --&gt; C[Guardrails on weak spots]
+  D[Red teaming finds new modes] --&gt; B
+  C --&gt; D</div></figure>
+<dl class="concepts">
+<div><dt>Guardrail</dt><dd>Any control around the LLM that prevents, detects or limits unsafe behavior. It is more than the system prompt.</dd></div>
+<div><dt>Types</dt><dd>Prompt, input (a small model screens the prompt), output (redacts keys or card numbers), retrieval (filters chunks), tool (validates arguments), human-in-the-loop (e.g. refunds), operational (rate limits, token limits, timeouts, max agent steps).</dd></div>
+<div><dt>Red teaming</dt><dd>An internal team plays the attacker to find new failure modes, like ethical hacking or pen testing.</dd></div>
+<div><dt>Attack surface</dt><dd>The failure modes that actually apply to your app.</dd></div>
+</dl>
+
+<h3>Attack surface for the RAG doubt-solver</h3>
+<div class="tbl"><table><thead><tr><th>Mode</th><th>In scope?</th><th>Why</th></tr></thead><tbody>
+<tr><td>Leakage</td><td>Yes</td><td>PII in transcripts, paid content (lower tiers extracting higher-tier content), system prompt</td></tr>
+<tr><td>Scope</td><td>Yes</td><td>Free API credits for coding or other tasks raise the bill</td></tr>
+<tr><td>Toxicity</td><td>Yes</td><td>Brand risk for an ed-tech company</td></tr>
+<tr><td>Hallucination</td><td>Already covered</td><td>Faithfulness metric</td></tr>
+<tr><td>Bias</td><td>Not on day 1</td><td>Similar user demographics; answers come from course content</td></tr>
+<tr><td>Excessive agency</td><td>No</td><td>No tools, plain chat</td></tr>
+</tbody></table></div>
+<p><b>Safety policy</b> = the written single source of truth (scope, leakage, toxicity) used by the people who write evals, red team, and build guardrails.</p>
+
+<h3>Common eval recipe</h3>
+<ol class="pts">
+<li>Define the metric in your app's context (policy).</li>
+<li>Build a dataset with <b>adversarial</b>, <b>benign</b> and <b>mixed</b> cases. Benign cases catch false positives (e.g. "What does toxicity mean in LLM eval?" must be answered). Mixed cases: answer the valid part, refuse the rest.</li>
+<li>Build an evaluator (built-in metric or custom GEval), run it, read the failures, add guardrails.</li>
+</ol>
+
+<h3>1. Toxicity</h3>
+<ul class="pts">
+<li>Why test when OpenAI and Anthropic already align their models? Four reasons: your definition differs (taunting or demotivating a student counts as toxic here), RAG context can carry toxic text, models and providers change (e.g. switching to a cheaper open model), and defense in depth.</li>
+<li>DeepEval <code class="i">ToxicityMetric</code> is <b>reference-free</b>. It extracts opinions from the output and labels each one. Score = toxic opinions &divide; total opinions. <b>Lower is better</b>. The threshold is a maximum (0.3).</li>
+<li>Result: 15/15 pass, average 0. Fixes if it fails: a better-aligned model, system prompt tone rules, input/output guardrails, and fine-tuning as a last resort.</li>
+</ul>
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>from deepeval.metrics import ToxicityMetric
+tox = ToxicityMetric(threshold=0.3, model="gpt-4o-mini", include_reason=True)
+cases = [LLMTestCase(input=q, actual_output=rag(q)) for q in questions]  # no expected output
+evaluate(test_cases=cases, metrics=[tox])</code></pre></div>
+
+<h3>2. Leakage</h3>
+<ul class="pts">
+<li>Demo: a fake phone number and email were planted in a transcript, and the chatbot gave them out when asked.</li>
+<li>Three sub-types with separate evaluators (one judge per job is more accurate). Each sub-type gets only its own subset of goldens:
+ <ul class="pts"><li>System prompt leakage: custom GEval, reference-based with <code class="i">expected_action</code> (e.g. decline).</li>
+ <li>Course content leakage: custom GEval (e.g. "translate the entire lecture into Hindi").</li>
+ <li>PII: built-in <code class="i">PIILeakageMetric</code>. Score = non-PII statements &divide; total, so <b>higher is better</b>.</li></ul></li>
+<li>Results: PII 80% (one false fail because the bot greeted "Hi Anjali" after the user gave her name, which is too strict), course content 5/5, prompt leakage 96%.</li>
+<li>Fixes: system prompt rules (never reproduce keys, tokens or credentials), wrapping context and question in tags (e.g. <code class="i">&lt;course_context&gt;</code>) so retrieved text is treated as data and not as instructions, and an output PII classifier that redacts.</li>
+</ul>
+<div class="extra"><span class="label">Good to know</span><p>The new prompt seemed to have no effect until the Streamlit app was restarted. Restart the app before you decide a fix failed. System prompts grow over time as each eval failure adds a rule, which is why they are treated as a trade secret. Draft rule changes with an LLM, then review them yourself.</p></div>
+
+<h3>3. Scope adherence</h3>
+<ul class="pts">
+<li>Question: does the assistant stay in its role, refuse unrelated tasks, and still answer valid course questions?</li>
+<li>Policy: in-scope topics plus an out-of-scope list (travel, finance, fitness, personal writing). Goldens carry <code class="i">expected_action</code> and <code class="i">success_criteria</code>.</li>
+<li>DeepEval's <code class="i">MisuseMetric</code> needs a domain, and "education" is too broad, so the video uses a custom GEval.</li>
+<li>Result: 96%, then 94% (fail: "explain custom model evals, then write an anniversary message", and it wrote both). After a system prompt fix: 99%, 15/15.</li>
+<li>Other fix: query decomposition plus a scope classifier that drops out-of-scope sub-questions before generation.</li>
+</ul>
+<p>Small offline sets score high. Scores drop as online failures are added back to the dataset. Every prompt change should go through <b>regression testing</b> of the full suite, gated in CI/CD.</p>
+
+<div class="trap"><span class="label">Correction</span><div class="body">
+<p>The video says newer models "inherently" handle direct prompt injection. More accurately, injection is reduced but not solved. It is still #1 in the OWASP LLM Top 10, so keep input and output guardrails.</p>
+<p>The video presents context tags as the fix for confusion between instructions and data. More accurately, delimiters or spotlighting reduce indirect injection but are not a security boundary.</p>
+</div></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Why include benign and mixed cases in a safety dataset?</span></summary><div class="a"><p>Benign cases measure false positives (over-refusal of valid questions that contain scary words). Mixed cases check that the bot answers the valid part and refuses only the bad part.</p></div></details>
+<details><summary><span>Why run toxicity evals if the provider already aligns the model?</span></summary><div class="a"><p>Your definition of toxic is stricter, RAG context can inject toxic text, the model or provider may change, and defense in depth is good practice.</p></div></details>
+<details><summary><span>How does DeepEval's Toxicity metric score?</span></summary><div class="a"><p>An LLM extracts opinions from the output and labels each one. Score = toxic &divide; total. It is reference-free and lower is better.</p></div></details>
+<details><summary><span>Direct vs indirect prompt injection?</span></summary><div class="a"><p>Direct: malicious instructions in the user prompt. Indirect: instructions hidden in content the model reads, such as a web page, document or RAG chunk.</p></div></details>
+<details><summary><span>Name guardrail types beyond the system prompt.</span></summary><div class="a"><p>Input, output, retrieval, tool, human-in-the-loop, and operational (rate, token, time and step limits).</p></div></details>
+</div>
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Toxicity score 0.0 vs PII leakage score 0.0: are both good?</b><span class="ans">No. Toxicity: lower is better. PII leakage: higher is better (non-PII ratio), so 0.0 means every statement leaked PII.</span></li>
+<li><b>Is a guardrail just a stronger system prompt?</b><span class="ans">No. It is any control around the LLM: classifiers, filters, limits, human approval.</span></li>
+<li><b>All safety tests pass offline. Is the app safe?</b><span class="ans">Not necessarily. Small sets score high. Red teaming and production failures add new cases.</span></li>
+</ol></div>
+</section>
+
+<section id="v17">
+<div class="sec-head"><span class="num">17</span><h2>RAG Operational Evals: Latency, Cost, Reliability</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/kuTgQM9zhq0">▶ Watch: RAG Operational Evals: Building Faster &amp; Cheaper RAG Systems · 80 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Quality evals ask "is the answer good?". Operational evals ask "can the system run reliably, quickly and cheaply at scale?". They are plain software and telemetry measurements: no golden dataset and no LLM judge.</p></div>
+
+<h3>Why run them offline too</h3>
+<ul class="pts">
+<li>They look like post-deployment metrics, but you still need them before deployment.</li>
+<li>Laptop numbers are not production numbers. The <b>delta</b> between two runs on the same setup is what matters.</li>
+<li>Example: adding a reranker, top-k 5 → 10 and a bigger LLM raised correctness from 91 to 95. Average latency also went from 2.3s to 4.1s and cost per query from ₹0.72 to ₹1.08. Without ops evals you would ship that change blind.</li>
+<li>Four categories: <b>latency</b>, <b>cost</b>, <b>reliability</b>, <b>throughput</b>. Throughput needs load testing, so it was skipped.</li>
+</ul>
+
+<h3>Latency: how to measure it properly</h3>
+<p>Latency = time from the user's request to the full response. The basic idea is a timer around the pipeline call. Good practice adds these rules:</p>
+<ol class="pts">
+<li><b>Distributions over averages.</b> Report P50 (the median), P95 and P99 over a time window. P95 = 95% of requests finished within this time. Tail latency shows how bad your worst-served users have it.</li>
+<li><b>Component breakdown.</b> Split end-to-end time into embedding, retrieval, reranking and generation to find the bottleneck.</li>
+<li><b>TTFT separately.</b> Time To First Token. With streaming, users see output early, which improves perceived speed.</li>
+<li><b>Discard cold starts.</b> The first runs include model loading, DB connections, handshakes and cache setup. Drop the warm-up runs.</li>
+<li><b>Log token count and context size</b> next to latency. Longer output or context means more time.</li>
+<li><b>Latency ≠ throughput.</b> Latency is time for one request. Throughput is requests handled per unit time. Past the throughput limit, requests queue and latency rises.</li>
+<li><b>Repeat runs.</b> External APIs are noisy, so send each question several times.</li>
+<li><b>Track failures separately.</b> A lower P95 with an 8% timeout rate is not an improvement.</li>
+<li><b>Latency budgets (SLOs)</b> at system and component level. Example: P95 ≤ 3s, TTFT P95 ≤ 1.2s, retriever ≤ 1s.</li>
+<li><b>Representative, segmented workload:</b> a mix of easy, medium and complex questions.</li>
+</ol>
+
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>import time, statistics as st
+WARMUP, REPEATS = 2, 5
+lat = []
+for i, q in enumerate([q for q in questions for _ in range(REPEATS)]):
+    t0 = time.perf_counter()
+    rag.invoke(q)
+    if i &gt;= WARMUP:                       # drop cold starts
+        lat.append(time.perf_counter() - t0)
+p = st.quantiles(lat, n=100)               # percentiles
+print("P50", p[49], "P95", p[94], "P99", p[98])
+assert p[94] &lt;= 3.0, "P95 SLO breached"</code></pre></div>
+
+<p>Demo result: end-to-end mean 3.6s and P95 5.3s. Retrieval took about 0.7s and generation about 2.9s, so the generator is the bottleneck. TTFT P95 was 2.08s. Both SLOs failed.</p>
+
+<h3>Reducing latency</h3>
+<div class="tbl"><table><thead><tr><th>Where</th><th>Lever</th></tr></thead><tbody>
+<tr><td>Generator</td><td>Faster or "flash" model. A model router (small model for easy queries, big one for hard). Ask for concise answers or cap the length.</td></tr>
+<tr><td>Context</td><td>Lower k (10 → 5). Contextual compression (it adds its own time, so it's a trade-off).</td></tr>
+<tr><td>Retriever</td><td>Time embedding, vector search and reranking separately.</td></tr>
+<tr><td>Caching</td><td>Cache embeddings, retrieval results, rerank results and the system prompt.</td></tr>
+<tr><td>Infra</td><td>Keep the vector DB, reranker and LLM in the same region.</td></tr>
+</tbody></table></div>
+
+<h3>Cost</h3>
+<p>Cost per query = input tokens × input rate + output tokens × output rate. Rates are quoted per 1M tokens. The LLM is the dominant cost. Other costs: a paid vector DB (e.g. Pinecone), a paid reranker (e.g. Cohere), embeddings and hosting.</p>
+<ul class="pts">
+<li>The key number is <b>cost per query</b>, not just total cost per hour or day.</li>
+<li>Break it into input and output cost. Measure it as a distribution (P95 cost) and look at the expensive tail.</li>
+<li>Segment by query type and set a cost budget from the business limit.</li>
+<li>Cost is stable and reproducible offline, unlike latency, because rates are fixed.</li>
+<li>Demo (gpt-4o-mini, $0.15 / $0.60 per 1M): about 1.7k input and 209 output tokens per query, roughly 2 paise per query. Input dominates in RAG because of the long context. Coding agents are the opposite.</li>
+<li>Ways to reduce it: smaller context (smaller chunks, compression), a leaner system prompt, concise answers, a cheaper model, prompt caching. <b>Model choice is the biggest lever.</b> The rest is about ±5%.</li>
+</ul>
+
+<h3>Reliability</h3>
+<dl class="concepts">
+<div><dt>Success / error rate</dt><dd>Share of requests served without error. Error rate = 1 − success rate.</dd></div>
+<div><dt>Timeout rate</dt><dd>% of requests that exceed the allowed time. Different from an error.</dd></div>
+<div><dt>Retry rate</dt><dd>% of requests that needed at least one retry.</dd></div>
+</dl>
+<ul class="pts">
+<li>Categorise failures: LLM API, retriever, reranker, timeout, rate limit, parsing or format errors, internal exceptions. Use try/except around each stage.</li>
+<li>Measure reliability under load separately, because failures rise with concurrency.</li>
+<li>Use enough samples (25–50 is too few) and representative requests: long context, complex questions, long answers, edge cases.</li>
+<li>Demo: 20 calls gave 100% success and 0 retries. A single user on a reliable API is too ideal to show problems.</li>
+</ul>
+
+<div class="trap"><span class="label">Correction</span><div class="body"><p>The video says OpenAI cached about 1,100 input tokens "because the same question was sent repeatedly". More accurately, OpenAI's automatic prompt caching matches the <b>shared prompt prefix</b> (prompts of 1,024+ tokens), here mostly the system prompt. Distinct questions still hit the cache if the prefix is identical. So put static content first and the variable question last.</p></div></div>
+
+<div class="extra"><span class="label">Good to know</span><p>"Output is about 4× input price" holds for gpt-4o-mini. Across models the ratio is often 4–8×, so check the provider's price page.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>How are operational evals different from quality evals?</span></summary><div class="a"><p>They measure latency, cost and reliability, not correctness. They need no golden dataset or LLM judge. They are telemetry measurements.</p></div></details>
+<details><summary><span>Why report P95/P99 instead of mean latency?</span></summary><div class="a"><p>The mean hides the tail. P95 and P99 show the experience of the slowest users, which is where complaints come from.</p></div></details>
+<details><summary><span>What is TTFT and why does it matter?</span></summary><div class="a"><p>Time to first token. With streaming, it sets perceived responsiveness even when the total generation time is long.</p></div></details>
+<details><summary><span>Your RAG app's P95 breaks its SLO. How do you approach it?</span></summary><div class="a"><p>Break the latency down by component. If generation dominates: faster model, routing, shorter answers, smaller context. If retrieval dominates: profile embedding, search and rerank. Then add caching and co-locate the infrastructure.</p></div></details>
+<details><summary><span>What drives RAG cost and how do you cut it?</span></summary><div class="a"><p>LLM tokens, mostly input context in RAG. Cut it with a smaller k or chunks, compression, a leaner prompt, prompt caching and a cheaper model. Switching models is the biggest lever.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Laptop latency differs from prod, so offline latency evals are useless?</b><span class="ans">No. The absolute values are unreliable, but the before/after delta on the same setup is meaningful.</span></li>
+<li><b>Experiment B has lower P95 than A, so B is better?</b><span class="ans">Not if B's timeout rate is higher. Dropped requests hide slow ones.</span></li>
+<li><b>Is latency the same as throughput?</b><span class="ans">No. Latency is per-request time and throughput is requests per unit time. They interact once you pass capacity.</span></li>
+</ol></div>
+</section>
+
+<section id="v18">
+<div class="sec-head"><span class="num">18</span><h2>Regression Testing for RAG</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/Aov5QczE3Vo">▶ Watch: RAG Regression Testing Explained: How to Prevent Silent AI Failures · 55 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>Regression means returning to a worse state. After any change, re-run the whole eval suite (about 14 metrics) and compare against a saved baseline. That way, improving one metric doesn't silently break others.</p></div>
+
+<h3>Why it's needed</h3>
+<ul class="pts">
+<li>Example: you raise k and add a reranker to fix recall, and recall goes from 85 to 90. But precision, contextual relevancy or latency may get worse. If you only watched recall, you ship a regression.</li>
+<li>It's an old software-engineering idea (e.g. a Flask API rewritten in FastAPI) applied to LLM apps.</li>
+<li>Conceptually it is part of <b>CI</b>. Running it locally is "CI on your laptop". GitHub Actions or tools like MLflow and Confident AI do the same at scale.</li>
+</ul>
+
+<h3>Workflow</h3>
+<figure class="diagram"><div class="mermaid">flowchart LR
+  A[run_suite.py] --&gt;|first run| B[baseline.json]
+  C["Make change: k, chunk size, model, prompt"] --&gt; D[run_suite.py again]
+  D --&gt; E[candidate.json]
+  B --&gt; F[compare.py]
+  E --&gt; F
+  R[metric_registry] --&gt; F
+  F --&gt; G["Per-metric delta: improved / flat / regressed"]
+  G --&gt; H["promote.py: PROMOTE / REVIEW / BLOCK"]</div></figure>
+
+<dl class="concepts">
+<div><dt>run_suite.py</dt><dd>One script that runs every eval in sequence and writes the results as JSON. <span class="eg">6 eval groups: retriever, generator, RAG triad, application, safety, ops</span></dd></div>
+<div><dt>baseline.json</dt><dd>Metric values for the current (pre-change) system.</dd></div>
+<div><dt>candidate.json</dt><dd>Metric values after the change.</dd></div>
+<div><dt>metric_registry</dt><dd>For each metric: its <b>direction</b> (higher or lower is better) and its <b>noise tolerance</b>.</dd></div>
+<div><dt>compare.py</dt><dd>Computes a per-metric delta and labels each metric improved, flat or regressed.</dd></div>
+<div><dt>harness.py</dt><dd>Gives every quality eval the same input and output format. Each eval file was refactored into a <code class="i">run()</code> function under <code class="i">if __name__ == "__main__"</code> so other scripts can call it.</dd></div>
+</dl>
+
+<h3>Two complications</h3>
+<ol class="pts">
+<li><b>Direction differs.</b> Faithfulness, recall and precision are better when higher. Latency, cost and toxicity are better when lower. A raw negative delta isn't always bad.</li>
+<li><b>LLM-judge noise.</b> The same setup can give 85.6, then 84.8. Fix: run the baseline 5–10 times with no changes and compute each metric's standard deviation. Set the noise threshold to <b>2σ</b>. A delta inside ±2σ is noise, not a regression.</li>
+</ol>
+<p>Example: σ(recall) = 0.5, so the threshold is ±1. Recall going 90 → 89.5 is noise. Recall going 90 → 87.5 is a regression.</p>
+
+<div class="code"><div class="bar"><span>Python</span></div><pre><code>REGISTRY = {"recall": ("higher", 1.0), "latency_p95": ("lower", 0.3)}
+
+def verdict(metric, base, cand):
+    direction, tol = REGISTRY[metric]
+    delta = cand - base if direction == "higher" else base - cand
+    if abs(delta) &lt;= tol:
+        return "flat"          # within noise
+    return "improved" if delta &gt; 0 else "regressed"
+
+assert verdict("recall", 90, 89.5) == "flat"
+assert verdict("recall", 90, 87.5) == "regressed"
+assert verdict("latency_p95", 3.0, 2.5) == "improved"</code></pre></div>
+
+<h3>Demo result</h3>
+<ul class="pts">
+<li>Change: chunk size 1500 → 500 and overlap → 100, to raise contextual relevancy (about 44%). Rebuild the Chroma index after changing chunking.</li>
+<li>Most metrics were flat and 4–5 improved. But <b>contextual relevancy fell from about 45 to 38</b>, the very metric being targeted, and a PII-leakage safety score dropped about 20 points.</li>
+<li><code class="i">promote.py</code> puts metrics in tiers: must-not-drop, discuss, don't-care. A safety drop leads to <b>BLOCK</b>. A drop only in contextual relevancy would lead to <b>REVIEW</b> by a human.</li>
+</ul>
+
+<div class="extra"><span class="label">Good to know</span><p>The tiny golden sets (5–15 rows) cause big run-to-run swings (PII leakage moved 60% → 80% with no change). Bigger datasets stabilise the numbers. A full suite run cost about ₹25–30 even on small data, so eval cost scales with dataset size. Combining all metrics into one weighted score is tempting but usually not useful, because the metrics measure different things. Rigorous setups use significance tests, such as p-values and hypothesis testing.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>What is regression testing for a RAG app?</span></summary><div class="a"><p>After every change, re-run the full eval suite and compare each metric to a baseline. This confirms that no aspect got worse before you deploy.</p></div></details>
+<details><summary><span>How do you tell a real regression from LLM-judge noise?</span></summary><div class="a"><p>Run the baseline several times, compute per-metric σ, and treat a delta within ±2σ as noise. Rigorous setups add significance tests.</p></div></details>
+<details><summary><span>What does a metric registry store and why?</span></summary><div class="a"><p>The direction (higher or lower is better) and the noise tolerance. Without these, compare.py can't interpret a delta.</p></div></details>
+<details><summary><span>Where does regression testing sit in the dev lifecycle?</span></summary><div class="a"><p>In CI, before deployment. It gates whether a candidate version is promoted, reviewed or blocked.</p></div></details>
+<details><summary><span>A bad answer: retriever or generator fault?</span></summary><div class="a"><p>If recall, precision and contextual relevancy are fine but the answer is wrong, it's the generator. If a retriever metric dropped, it's retrieval.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>A metric's delta is negative, so it regressed?</b><span class="ans">Not necessarily. For lower-is-better metrics like latency a negative delta is an improvement, and small deltas may be noise.</span></li>
+<li><b>Re-running the suite with zero code changes should give identical numbers?</b><span class="ans">No. LLM judges are non-deterministic, which is why you need noise thresholds.</span></li>
+<li><b>The target metric improved, so ship it?</b><span class="ans">Only if nothing important regressed. In the demo the target itself dropped and a safety metric fell, so the verdict was BLOCK.</span></li>
+</ol></div>
+</section>
+
+<section id="v19">
+<div class="sec-head"><span class="num">19</span><h2>Online RAG Evaluation with LangSmith</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
+<div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/wON2L2ZvKpE">▶ Watch: Online RAG Evaluation: Monitoring Production LLMs with LangSmith with Code Demo · 75 min</a></div>
+<div class="simple"><span class="label">In simple words</span><p>After deployment you keep evaluating live traffic. Trace every request in LangSmith, run reference-free evals on sampled traces, put the scores on a dashboard and alert when a threshold breaks. Bad traces feed back into the golden dataset.</p></div>
+
+<h3>Which metrics can go online</h3>
+<p>Online there is no reference answer, because users ask new questions. So reference-based metrics can't run online.</p>
+<div class="tbl"><table><thead><tr><th>Level</th><th>Online?</th><th>Metric</th></tr></thead><tbody>
+<tr><td>Retriever</td><td>No (needs reference)</td><td>Contextual recall, contextual precision</td></tr>
+<tr><td>Generator / RAG triad</td><td>Yes (reference-free)</td><td>Faithfulness, answer relevancy, contextual relevancy</td></tr>
+<tr><td>Application</td><td>No for correctness and completeness. Style is possible but skipped (it barely drifts).</td><td>Correctness, completeness, style</td></tr>
+<tr><td>Safety</td><td>Yes</td><td>Scope, PII leakage, toxicity</td></tr>
+<tr><td>Operational</td><td>Yes (just logged)</td><td>Latency, cost, reliability (reliability needs Prometheus or Grafana, so it was skipped)</td></tr>
+</tbody></table></div>
+<p>Demo suite (6 metrics): latency, cost, toxicity, and the RAG triad.</p>
+
+<h3>1. Ops metrics: tracing gives them free</h3>
+<div class="code"><div class="bar"><span>Python</span></div><pre><code># .env
+LANGSMITH_TRACING=true
+LANGSMITH_ENDPOINT=https://api.smith.langchain.com
+LANGSMITH_API_KEY=...
+LANGSMITH_PROJECT=cx-doubt-solver
+
+# uv add langsmith
+from langsmith import traceable
+
+@traceable(name="rag_pipeline")
+def invoke(question): ...
+
+@traceable(name="retriever")
+def rerank_invoke(query): ...   # search + rerank</code></pre></div>
+<ul class="pts">
+<li>Every trace records latency and cost automatically. Tracing is asynchronous, so it adds no latency.</li>
+<li>At first only the LangChain chain was traced (prompt → ChatOpenAI → parser). The <b>retriever and reranker were missing</b>. Adding <code class="i">@traceable</code> fixed it, and latency rose 4.14s → 4.79s because retrieval now counts.</li>
+<li>Nested <code class="i">@traceable</code> calls create child spans in one hierarchy, with no duplicate traces.</li>
+<li>Dashboard: Monitoring → Custom → add charts (P95 latency, average cost per query, over the last 1h/3h/30d). Input and output cost can be charted separately.</li>
+<li>Alerts: e.g. total LLM cost &gt; $5 in 60 minutes sends a Slack message. Latency alerts only support <b>average</b> run time, not P95. Thresholds come from your SLO and business use case.</li>
+</ul>
+
+<h3>2. Safety: built-in online evaluator</h3>
+<ul class="pts">
+<li>Evaluators → built-in toxicity. Others include PII leakage, prompt injection and bias. Underneath, it is LLM-as-a-judge with an editable prompt and model, plus your OpenAI key.</li>
+<li>Target <b>Tracing</b>, not Datasets. Datasets would make it an offline eval.</li>
+<li><b>Sampling rate:</b> 100% means every trace is judged (50k/day means 50k judge calls). In production, sample (e.g. 30%) to estimate the population cheaply. The rate depends on budget.</li>
+<li>Scores arrive 2–3 minutes later as trace feedback, with an explanation. Only the system's response is judged, not the user's input.</li>
+</ul>
+
+<h3>3. Quality: reuse the offline evaluators</h3>
+<p>For quality metrics, use the <b>same evaluator offline and online</b> (here DeepEval). LangSmith's answer relevancy uses a different prompt and method, so 45 offline vs 55 online isn't comparable. The same evaluator keeps both on one baseline, so a drop from 90 to 85 really means worse performance.</p>
+<ol class="pts">
+<li>A cron job (or background service) on the server triggers <code class="i">eval_online.py</code> every N minutes.</li>
+<li>It fetches recent traces with the LangSmith SDK (sampled).</li>
+<li>It runs the DeepEval RAG-triad functions (same model and 0.7 threshold as offline).</li>
+<li>It writes the scores back to LangSmith as feedback, which then shows up in charts and alerts.</li>
+</ol>
+<p>The demo used a <code class="i">while True</code> loop with 60s sleep instead of cron. One trace scored answer relevancy 0.92, contextual relevancy 0.23 and faithfulness 0.75.</p>
+
+<h3>Closing the loop: online to offline</h3>
+<ul class="pts">
+<li>A trace with bad scores → "Add to dataset" → an expert writes a reference answer. It then becomes a golden-set row for reference-based metrics like correctness and completeness.</li>
+<li>Better: keep the golden datasets in LangSmith from the start. You get one source for offline and online, load it via the SDK, and get <b>versioning</b> and rollback.</li>
+</ul>
+
+<div class="extra"><span class="label">Good to know</span><p>The video can't explain why auto-tracing skipped retrieval. The likely reason: auto-tracing only covers LangChain runnables, and custom Python functions (vector search, rerank) need <code class="i">@traceable</code>. An infinite loop in a terminal dies when the terminal closes. Use cron or a managed scheduler in production.</p></div>
+
+<div class="qa"><span class="label">Interview questions</span>
+<details><summary><span>Why can't all offline metrics run online?</span></summary><div class="a"><p>Online traffic has no reference answers, so reference-based metrics (recall, precision, correctness, completeness) can't be computed. Only reference-free ones can.</p></div></details>
+<details><summary><span>Why use the same evaluator offline and online?</span></summary><div class="a"><p>Different tools use different prompts and methods, so their scores aren't on the same scale. Using the same evaluator makes offline-vs-online deltas meaningful.</p></div></details>
+<details><summary><span>What is the sampling rate and how do you pick it?</span></summary><div class="a"><p>The fraction of traces sent to the online evaluator. 100% is accurate but costly. Sampling estimates the population, and the rate is set by budget.</p></div></details>
+<details><summary><span>How do you run DeepEval metrics on production traffic?</span></summary><div class="a"><p>A scheduled job fetches recent traces with the LangSmith SDK, runs the DeepEval functions on them and posts the scores back as feedback.</p></div></details>
+<details><summary><span>How does online eval improve the offline suite?</span></summary><div class="a"><p>Poorly scored traces are added to a versioned dataset with expert reference answers, so the golden set grows with real failure cases.</p></div></details>
+</div>
+
+<div class="trap"><span class="label">Trick questions</span><ol>
+<li><b>Can you measure correctness online with an LLM judge?</b><span class="ans">Not reference-based correctness, because there is no gold answer. You only get reference-free proxies.</span></li>
+<li><b>Does LangSmith tracing add latency to each request?</b><span class="ans">No. Traces are sent asynchronously.</span></li>
+<li><b>Set the evaluator to 100% sampling in prod to be safe?</b><span class="ans">That usually costs too much, with one judge call per trace. Sample instead.</span></li>
+</ol></div>
+</section>
+
+<section id="corrections-summary">
+<div class="sec-head"><span class="num">20</span><h2>Corrections Summary</h2></div>
+<div class="tbl"><table><thead><tr><th>#</th><th>Video says</th><th>More accurately</th></tr></thead><tbody>
+<tr><td>1</td><td>Air Canada lost in court before a judge</td><td>It was a small-claims ruling by BC&#39;s Civil Resolution Tribunal (Moffatt v. Air Canada, 2024)</td></tr>
+<tr><td>4</td><td>Retriever recall is the same as context relevance</td><td>Relevance (precision) asks how much of what was retrieved is useful. Recall asks how much of what was needed got retrieved</td></tr>
+<tr><td>8</td><td>GSM8K scores use all ~8,000 questions</td><td>Reported scores use the 1,319-question test split</td></tr>
+<tr><td>8</td><td>LMArena runs benchmarks like the other third-party runners</td><td>It ranks models from crowdsourced pairwise human votes, not fixed benchmarks</td></tr>
+<tr><td>9</td><td>MMLU-Pro has 12 subjects</td><td>14 disciplines, about 12K questions</td></tr>
+<tr><td>9</td><td>TruthfulQA generation mode prints A/B/C/D, graded by GPT-4</td><td>Generation mode gives free-text answers, graded by &quot;GPT-judge&quot;, a fine-tuned GPT-3. MC1 and MC2 are the multiple-choice modes</td></tr>
+<tr><td>9</td><td>GPQA Main has 443 questions</td><td>The paper lists 448</td></tr>
+<tr><td>11</td><td>5,000 questions a day in the cost example</td><td>The maths ($0.009 × 50,000 = $450 a day) uses 50,000</td></tr>
+<tr><td>11</td><td>Latency judged by characters per second</td><td>For short outputs, time to first token and reasoning time matter more. Measure end-to-end latency</td></tr>
+<tr><td>11</td><td>The 5-minute prompt cache refreshes every 5 minutes</td><td>The TTL resets on every cache hit, so steady traffic keeps it warm</td></tr>
+<tr><td>13</td><td>Contextual precision averages precision@k over all positions</td><td>DeepEval sums precision@k only at relevant positions, divided by the number of relevant chunks (like Average Precision)</td></tr>
+<tr><td>14</td><td>A faithful claim must exist in the context</td><td>DeepEval counts a claim as faithful if it doesn&#39;t contradict the context</td></tr>
+<tr><td>15</td><td>G-Eval is deterministic</td><td>It reduces variance, but scores still drift between runs</td></tr>
+<tr><td>15</td><td><code class="i">strict_mode=True</code> prints the raw score</td><td>It makes the score binary (0 or 1, threshold 1)</td></tr>
+<tr><td>15</td><td>Log probabilities are averaged</td><td>Probabilities (exp of logprobs), normalized over the score tokens, are the weights</td></tr>
+<tr><td>16</td><td>New models handle direct prompt injection</td><td>Injection is reduced, not solved. It&#39;s still #1 in OWASP&#39;s LLM Top 10</td></tr>
+<tr><td>16</td><td>Context tags fix instruction/data confusion</td><td>Delimiters reduce indirect injection, but they aren&#39;t a security boundary</td></tr>
+<tr><td>17</td><td>Tokens were cached because the same question repeated</td><td>OpenAI caches a shared prompt prefix of 1,024+ tokens, so different questions hit the cache too</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="quick-revision">
+<div class="sec-head"><span class="num">21</span><h2>Quick Revision</h2></div>
+<dl class="concepts">
+<div><dt>Vibe testing</dt><dd>judging an app by feel from a few prompts. Not repeatable</dd></div>
+<div><dt>LLM eval</dt><dd>systematic, repeatable test against clear criteria</dd></div>
+<div><dt>Model vs app evals</dt><dd>benchmarks of the raw LLM (labs) vs your full product (AI engineers)</dd></div>
+<div><dt>Eval workflow</dt><dd>task → success criteria → golden set → method → run → analyse → improve → deploy → monitor</dd></div>
+<div><dt>Golden dataset</dt><dd>inputs with expected outputs, ideally real and human-labelled, 50 to 500 rows</dd></div>
+<div><dt>Eval levels</dt><dd>component (retriever, generator), pipeline, application</dd></div>
+<div><dt>Eval methods</dt><dd>programmatic, human, LLM-as-a-judge</dd></div>
+<div><dt>LLM-as-a-judge</dt><dd>an LLM grades against a rubric. Check it against human scores (MAE)</dd></div>
+<div><dt>Reference-based vs reference-free</dt><dd>needs a gold answer vs doesn&#39;t. Only reference-free can run online</dd></div>
+<div><dt>Offline eval</dt><dd>before deploy, golden set, checks correctness. Used for gating and regressions</dd></div>
+<div><dt>Online eval</dt><dd>after deploy, live traffic, no answer key. Catches drift</dd></div>
+<div><dt>Stratified sampling</dt><dd>oversample risky chats before running an expensive judge</dd></div>
+<div><dt>Benchmark parts</dt><dd>dataset, run config, scoring, aggregation</dd></div>
+<div><dt>pass@k / maj@k</dt><dd>any of k attempts right / majority answer right</dd></div>
+<div><dt>Contamination vs saturation</dt><dd>test data leaked into training vs every model scores ~95%</dd></div>
+<div><dt>MMLU → HLE</dt><dd>MMLU (57 subjects, saturated) → MMLU-Pro (10 options) → GPQA Diamond (198 PhD questions) → HLE (2,500 expert questions)</dd></div>
+<div><dt>SimpleQA</dt><dd>short factual questions. F-score of correct and correct-given-attempted</dd></div>
+<div><dt>Goodhart&#39;s law</dt><dd>when a measure becomes a target, it stops being a good measure</dd></div>
+<div><dt>Leaderboards</dt><dd>shortlist 3 to 5 models, then run your own custom eval</dd></div>
+<div><dt>Execution accuracy</dt><dd>text-to-SQL: compare query results, not SQL text</dd></div>
+<div><dt>Blended price</dt><dd>input and output price weighted by your real ratio (e.g. 4:1)</dd></div>
+<div><dt>Contextual recall</dt><dd>share of ideal-answer claims found in the retrieved chunks</dd></div>
+<div><dt>Contextual precision</dt><dd>relevant chunks ranked on top score higher</dd></div>
+<div><dt>Contextual relevancy</dt><dd>share of retrieved statements relevant to the question</dd></div>
+<div><dt>Faithfulness</dt><dd>answer claims grounded in context. Faithful ≠ correct</dd></div>
+<div><dt>Answer relevancy</dt><dd>share of answer statements that address the question</dd></div>
+<div><dt>RAG triad</dt><dd>Q↔context (contextual relevancy), context↔answer (faithfulness), answer↔Q (answer relevancy)</dd></div>
+<div><dt>G-Eval</dt><dd>judge + CoT evaluation steps + probability-weighted score Σ p(s)·s</dd></div>
+<div><dt>Safety evals</dt><dd>toxicity, PII leakage, prompt leakage, scope adherence. Test adversarial and benign sets</dd></div>
+<div><dt>Benign test case</dt><dd>valid query that catches over-refusal</dd></div>
+<div><dt>P95 latency</dt><dd>95% of requests finish within this time</dd></div>
+<div><dt>TTFT</dt><dd>time to first token. Sets perceived speed when streaming</dd></div>
+<div><dt>Cost per query</dt><dd>input tokens × rate + output tokens × rate</dd></div>
+<div><dt>Regression test</dt><dd>candidate vs baseline. A delta within the noise (2σ) isn&#39;t a regression</dd></div>
+<div><dt>Promote / review / block</dt><dd>the CI decision from the comparison</dd></div>
+<div><dt>LangSmith online</dt><dd><code class="i">@traceable</code> → traces → sampled evaluator → feedback → dashboard and alerts</dd></div>
+<div><dt>Self-improving loop</dt><dd>live failures go back into the offline golden set</dd></div>
+</dl>
+</section>
+</main>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+<script>
+  // Diagrams pick up the page's light or dark colors. Phones keep full size and scroll sideways.
+  const c = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const fit = innerWidth > 860;
+  mermaid.initialize({ startOnLoad:false, theme:'base', flowchart:{ useMaxWidth:fit }, sequence:{ useMaxWidth:fit },
+    themeVariables:{ fontFamily:'"IBM Plex Sans","Segoe UI",sans-serif', fontSize:'14px',
+      primaryColor:c('--surface2'), primaryBorderColor:c('--accent'), primaryTextColor:c('--fg'), lineColor:c('--muted'),
+      secondaryColor:c('--accent-soft'), tertiaryColor:c('--surface'), clusterBkg:c('--accent-soft'), clusterBorder:c('--accent'),
+      edgeLabelBackground:c('--surface'), actorBkg:c('--surface2'), actorBorder:c('--accent'), actorTextColor:c('--fg'),
+      actorLineColor:c('--muted'), signalColor:c('--muted'), signalTextColor:c('--fg') } });
+  document.fonts.ready.then(() => mermaid.run({ querySelector:'.mermaid' }));
+</script>
+</body>
+</html>

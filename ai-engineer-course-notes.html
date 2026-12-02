@@ -238,7 +238,7 @@ figure.diagram .mermaid svg{min-width:0;margin:0 auto}
 
 <div class="simple"><span class="label">In simple words</span><p>These notes cover the whole playlist as of 5 Nov 2026, from the course intro to deployment.</p><p>Every video follows the same order: the idea in simple words, the key concepts, a diagram, the code, then interview questions and trick questions.</p></div>
 <h3>How these notes were made</h3>
-<ul class="pts"><li>Each video&#39;s auto-generated Hindi transcript was condensed and sampled, not read word by word. Video descriptions filled in the topic lists, so a small demo or side comment may be missing.</li><li>The course code comes from the <a target="_blank" rel="noopener" href="https://github.com/perryvegehan/padho_with_pratyush_Ai_Enginner">course GitHub repo</a>. The chunking video has no code folder there, so that code is mine.</li><li>The diagrams are my own, drawn to explain each idea.</li><li>Code marked <strong>Tested</strong> ran on Python 3.14 with a fake LLM, and Output boxes show what that code really printed. Code that calls Groq or Qdrant was <strong>not run</strong>, because that needs API keys.</li><li><strong>Sections 21 to 39</strong> used samples of about 12% to 45% of each transcript, with more for concept videos and less for project videos, plus the course repo and video descriptions. If a topic only appears in a description, the section says so.</li><li>In sections 21 to 39, the repo&#39;s code was <strong>not run</strong>. Code marked <strong>Tested</strong> is my own short version. Code labelled &quot;Course code&quot; is copied for reading only.</li></ul>
+<ul class="pts"><li>Each video&#39;s auto-generated Hindi transcript was condensed and sampled, not read word by word. Video descriptions filled in the topic lists, so a small demo or side comment may be missing.</li><li>The course code comes from the <a target="_blank" rel="noopener" href="https://github.com/perryvegehan/padho_with_pratyush_Ai_Enginner">course GitHub repo</a>. The chunking video has no code folder there, so that code is mine.</li><li>The diagrams are my own, drawn to explain each idea.</li><li>Code marked <strong>Tested</strong> ran on Python 3.14 with a fake LLM, and Output boxes show what that code really printed. Code that calls Groq or Qdrant was <strong>not run</strong>, because that needs API keys.</li><li><strong>Sections 21 to 39</strong> used samples of about 12% to 45% of each transcript, with more for concept videos and less for project videos, plus the course repo and video descriptions. If a topic only appears in a description, the section says so.</li><li>In sections 21 to 39, the repo&#39;s code was <strong>not run</strong>. Code with an Output box is my own short version, which I ran. Other code wasn&#39;t run.</li></ul>
 <h3>Course map</h3>
 <figure class="diagram"><div class="mermaid">flowchart LR
     A["Week 1&lt;br/&gt;LLM basics"] --&gt; B["Week 2&lt;br/&gt;Prompts, agents intro,&lt;br/&gt;chaining, streaming"]
@@ -1720,21 +1720,8 @@ Scoring:
 <p><strong>Video&#39;s analogy:</strong> teach a small child to say &quot;Sunday, Monday, Tuesday&quot; every day for a year. Say &quot;Sunday, Monday&quot; and the child says &quot;Tuesday&quot;. The child doesn&#39;t know what a week is. The child only learned what comes next.</p>
 <h3>Why a tiny error matters here</h3>
 <div class="tbl"><table><thead><tr><th>Task</th><th>One small mistake</th><th>Result</th></tr></thead><tbody><tr><td>Writing a poem</td><td>A spelling slip</td><td>Still a good poem</td></tr><tr><td>Multiplying 10-digit numbers</td><td>One wrong digit</td><td>The whole answer is wrong</td></tr></tbody></table></div>
-<p>Long tasks make this worse, because every step must be right. Even 99.9% per step falls as the steps add up:</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">for</span> steps <span class="hljs-keyword">in</span> (<span class="hljs-number">1</span>, <span class="hljs-number">10</span>, <span class="hljs-number">30</span>, <span class="hljs-number">100</span>):
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span>steps<span class="hljs-string">:</span><span class="hljs-string">&gt;3</span><span class="hljs-string">}</span><span class="hljs-string"> steps at 99.9% each -&gt; </span><span class="hljs-string">{</span><span class="hljs-number">0.999</span> ** steps<span class="hljs-string">:</span><span class="hljs-string">.1%</span><span class="hljs-string">}</span><span class="hljs-string"> chance all are right</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>1 steps at 99.9% each -&gt; 99.9% chance all are right
- 10 steps at 99.9% each -&gt; 99.0% chance all are right
- 30 steps at 99.9% each -&gt; 97.0% chance all are right
-100 steps at 99.9% each -&gt; 90.5% chance all are right</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14. The 99.9% is an example number, not a measured LLM accuracy.</p></div>
+<p>Long tasks make this worse, because every step must be right. Even at 99.9% per step, 100 steps are all right only about 90% of the time.</p>
 <h3>The fix: give it a calculator</h3>
-<figure class="diagram"><div class="mermaid">flowchart LR
-    Q[&quot;What is 12345678 × 87654321?&quot;] --&gt; L[&quot;LLM sees: this is maths&quot;]
-    L --&gt; T[&quot;Calls calculator tool&quot;]
-    T --&gt; R[&quot;Exact answer&quot;]
-    R --&gt; L
-    L --&gt; A[&quot;Reply to the user&quot;]</div></figure>
 <p>This is the whole reason <strong>agents</strong> exist: an LLM needs tools for things that it can&#39;t do reliably alone.</p>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video says an LLM will never tell you it doesn&#39;t know. That&#39;s too strong. LLMs can and do say so. The real problem is that they <strong>can&#39;t be trusted to say so every time</strong>, and they may sound confident when wrong.</p><p>the video calls basic maths an unsolved problem. Newer models with long reasoning do far better on multiplication than this suggests. What&#39;s still true: exact results aren&#39;t <strong>guaranteed</strong>, so production systems use a tool.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>Why do LLMs fail at big multiplications?</span></summary><div class="a"><p>They&#39;re trained to predict likely next tokens, not to run arithmetic. Large numbers split into tokens the model hasn&#39;t seen in that exact order, so it builds an answer from patterns. That gives something close but not guaranteed.</p>
@@ -1815,43 +1802,9 @@ AVAILABLE_TOOLS = {<span class="hljs-string">&quot;</span><span class="hljs-stri
 run_agent(<span class="hljs-string">&quot;</span><span class="hljs-string">What is 15</span><span class="hljs-string">% o</span><span class="hljs-string">f 2500?</span><span class="hljs-string">&quot;</span>)</code></pre></div>
 <div class="output"><div class="bar">Output</div><pre>step 1: calculate({&#x27;expression&#x27;: &#x27;2500 * 0.15&#x27;}) -&gt; 375.0
 step 2: final answer -&gt; 15% of 2500 is 375.</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14 with a fake LLM that followed a script. The real version calls Groq and Tavily, which need keys.</p></div>
+
 <dl class="concepts"><div><dt><code class="i">max_iterations</code></dt><dd>The stop limit. Give an agent an impossible task like &quot;build GTA 5&quot; and it can keep calling tools, burning tokens and free Tavily credits.</dd></div><div><dt><code class="i">tool_call_id</code></dt><dd>Links each tool result to the request that asked for it.</dd></div><div><dt><code class="i">AVAILABLE_TOOLS</code></dt><dd>A dictionary from tool name to Python function. It turns the LLM&#39;s text request into a real call.</dd></div></dl>
-<p><strong>A safe calculator.</strong> The course&#39;s <code class="i">myagent.py</code> uses <code class="i">eval()</code>. The safer way is to parse the expression and allow only maths:</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> ast, operator <span class="hljs-keyword">as</span> op
-
-OPS = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv,
-       ast.Pow: op.pow, ast.Mod: op.mod, ast.USub: op.neg}
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">ev</span>(node):
-    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(node, ast.Constant) <span class="hljs-keyword">and</span> <span class="hljs-built_in">isinstance</span>(node.value, (<span class="hljs-built_in">int</span>, <span class="hljs-built_in">float</span>)):
-        <span class="hljs-keyword">return</span> node.value
-    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(node, ast.BinOp) <span class="hljs-keyword">and</span> <span class="hljs-built_in">type</span>(node.op) <span class="hljs-keyword">in</span> OPS:
-        left, right = ev(node.left), ev(node.right)
-        <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(node.op, ast.Pow) <span class="hljs-keyword">and</span> <span class="hljs-built_in">abs</span>(right) &gt; <span class="hljs-number">100</span>:   <span class="hljs-comment"># stops 9**9**9</span>
-            <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;</span><span class="hljs-string">exponent too large</span><span class="hljs-string">&quot;</span>)
-        <span class="hljs-keyword">return</span> OPS[<span class="hljs-built_in">type</span>(node.op)](left, right)
-    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(node, ast.UnaryOp) <span class="hljs-keyword">and</span> <span class="hljs-built_in">type</span>(node.op) <span class="hljs-keyword">in</span> OPS:
-        <span class="hljs-keyword">return</span> OPS[<span class="hljs-built_in">type</span>(node.op)](ev(node.operand))
-    <span class="hljs-keyword">raise</span> ValueError(<span class="hljs-string">&quot;</span><span class="hljs-string">unsupported expression</span><span class="hljs-string">&quot;</span>)
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">calculate</span>(expression: <span class="hljs-built_in">str</span>) -&gt; <span class="hljs-built_in">str</span>:
-    <span class="hljs-keyword">try</span>:
-        <span class="hljs-keyword">return</span> <span class="hljs-built_in">str</span>(ev(ast.parse(expression, mode=<span class="hljs-string">&quot;</span><span class="hljs-string">eval</span><span class="hljs-string">&quot;</span>).body))
-    <span class="hljs-keyword">except</span> Exception <span class="hljs-keyword">as</span> e:
-        <span class="hljs-keyword">return</span> <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">Calculation failed: </span><span class="hljs-string">{</span>e<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>
-
-<span class="hljs-keyword">for</span> e <span class="hljs-keyword">in</span> [<span class="hljs-string">&quot;</span><span class="hljs-string">394 * 11</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">12345678 * 87654321</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">2 ** 10</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">9 ** 9 ** 9</span><span class="hljs-string">&quot;</span>,
-          <span class="hljs-string">&quot;</span><span class="hljs-string">__import__(</span><span class="hljs-string">&#39;</span><span class="hljs-string">os</span><span class="hljs-string">&#39;</span><span class="hljs-string">).getcwd()</span><span class="hljs-string">&quot;</span>]:
-    <span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span>e<span class="hljs-string">:</span><span class="hljs-string">28</span><span class="hljs-string">}</span><span class="hljs-string"> -&gt; </span><span class="hljs-string">{</span>calculate(e)<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>394 * 11                     -&gt; 4334
-12345678 * 87654321          -&gt; 1082152022374638
-2 ** 10                      -&gt; 1024
-9 ** 9 ** 9                  -&gt; Calculation failed: exponent too large
-__import__(&#x27;os&#x27;).getcwd()    -&gt; Calculation failed: unsupported expression</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14.</p></div>
-<div class="trap"><span class="label">Correction</span><div class="body"><p>the video says the LLM calls the tool itself. More exactly, the LLM only <strong>asks</strong> for a call. <strong>Your code</strong> runs the function and sends back the result. Interviewers often check this.</p><p><code class="i">myagent.py</code> blocks builtins in <code class="i">eval()</code>, but that isn&#39;t a real sandbox: Python tricks can get around it. The course&#39;s <code class="i">claude_agent.py</code> uses a parser, which is better. It allows <code class="i">**</code> with no limit though, so <code class="i">9 ** 9 ** 9</code> could freeze the server. The code above adds that limit.</p></div></div>
-<div class="extra"><span class="label">Extra</span><p>the video first writes the agent by hand, then has Claude write the same thing from a detailed prompt. The lesson: you can only review AI-written code if you understand the hand-written version.</p></div>
+<div class="trap"><span class="label">Correction</span><div class="body"><p>the video says the LLM calls the tool itself. More exactly, the LLM only <strong>asks</strong> for a call. <strong>Your code</strong> runs the function and sends back the result. Interviewers often check this.</p><p><code class="i">myagent.py</code> blocks builtins in <code class="i">eval()</code>, but that isn&#39;t a real sandbox: Python tricks can get around it. The course&#39;s <code class="i">claude_agent.py</code> uses a parser, which is better. It allows <code class="i">**</code> with no limit though, so <code class="i">9 ** 9 ** 9</code> could freeze the server. Add a limit on exponents.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>What is an AI agent?</span></summary><div class="a"><p>An LLM with access to tools, running in a loop: it decides on an action, sees the result, and continues until it can answer.</p>
 </div></details><details><summary><span>Does the LLM run the tool?</span></summary><div class="a"><p>No. It returns the tool name and arguments as structured output. Your program runs the function and sends the result back.</p>
 </div></details><details><summary><span>How does the LLM know which tool to use?</span></summary><div class="a"><p>From each tool&#39;s name and description in the schema. Vague descriptions lead to wrong choices, so they&#39;re worth writing with care.</p>
@@ -1864,16 +1817,10 @@ __import__(&#x27;os&#x27;).getcwd()    -&gt; Calculation failed: unsupported exp
 <div class="sec-head"><span class="num">23</span><h2>ARC-AGI-3 and the 99.9% Score</h2><span class="stars" title="Interview importance">⭐</span></div>
 <div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/shSIHIpFjZY">▶ Watch: ARC-AGI-3: 99.9% vs 62.7% · 6 min</a></div>
 <div class="simple"><span class="label">In simple words</span><p>This is a news video, not a course lesson. It explains why the same model has two scores on one test: <strong>99.9% and 62.7%</strong>.</p><p><strong>The lesson:</strong> a score depends on the model and on the <strong>harness</strong>, meaning the setup around the model.</p></div>
-<h3>What the test is</h3>
-<p><strong>Video&#39;s analogy:</strong> you&#39;re dropped into a GTA 5 mission with no goal, no controls list, and no tutorial. You have to work out the rules by playing. ARC-AGI-3 is like that: the AI learns each game by itself.</p>
 <h3>Why there are two numbers</h3>
 <div class="tbl"><table><thead><tr><th>Harness</th><th>Score</th><th>Cost</th><th>What the model keeps</th></tr></thead><tbody><tr><td>Standard</td><td>62.7%</td><td>$26K</td><td>Only the notes it chooses to write</td></tr><tr><td>Provider Adapter</td><td>99.9%</td><td>$19K</td><td>Its own reasoning state, with long conversations compacted</td></tr></tbody></table></div>
-<p><strong>Video&#39;s analogy:</strong> after 30 minutes of play, your memory is wiped and you only keep what fits on a small piece of paper. That&#39;s Standard. The other mode lets you keep playing with your memory intact.</p>
 <p>So nobody is lying, as the video itself concludes: both numbers are real, and they measure different setups. I checked both against the <a target="_blank" rel="noopener" href="https://arcprize.org/blog/astra">ARC Prize report</a>.</p>
 <p><strong>Does passing mean AGI?</strong> No. The video says the test&#39;s makers treat it as a <strong>necessary</strong> condition, not a sufficient one. An AGI should pass, but passing doesn&#39;t prove AGI.</p>
-<div class="extra"><span class="label">Extra</span><p>this connects to agents directly: the same LLM can do far better with better memory and tools. In interviews, &quot;which model?&quot; is only half of the question. &quot;What&#39;s the harness?&quot; is the other half. Scores like these change quickly, so check the current numbers before quoting them.</p></div>
-<div class="qa"><span class="label">Interview questions</span><details><summary><span>What is a harness?</span></summary><div class="a"><p>The system around a model: how it gets input, what memory it keeps, what tools it has, and how it&#39;s looped. It can change results a lot, even with the same model.</p>
-</div></details></div>
 <div class="trap"><span class="label">Trick questions</span><ol><li><b>A model scored 99.9%. Can you compare it with another model&#39;s 30%?</b><span class="ans">Only on the same harness. The video says Claude Opus&#39;s 30.2% is a Standard score, so compare it with 62.7%, not 99.9%.</span></li></ol></div>
 </section>
 
@@ -1897,7 +1844,6 @@ __import__(&#x27;os&#x27;).getcwd()    -&gt; Calculation failed: unsupported exp
 <p>Each step depends on the last one, and any step can fail. With a plain loop, you&#39;d be tracking all of this by hand.</p>
 <h3>The 3 parts ⭐⭐⭐</h3>
 <dl class="concepts"><div><dt>State</dt><dd>A shared <strong>whiteboard</strong>. Every worker reads from it and writes to it, so everybody can see the current status.</dd></div><div><dt>Nodes</dt><dd>The <strong>workers</strong>: the LLM, a tool, or any step that works on the whiteboard&#39;s data.</dd></div><div><dt>Edges</dt><dd>The <strong>arrows</strong> between nodes. They say what runs next.</dd></div><div><dt>Conditional edges</dt><dd>Arrows with a decision: if the review passed go here, otherwise go there.</dd></div></dl>
-<p>It&#39;s called a graph because it is one: nodes and edges, as in DSA.</p>
 <p><strong>Why it helps:</strong> when something fails, you can see exactly which node failed, instead of searching through tangled code.</p>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video says you can&#39;t handle this without LangGraph. It&#39;s hard, not impossible. The course itself builds its multi-agent and coding-agent systems without LangGraph. Use it when the flow really has branches, retries, or pauses.</p></div></div>
 <div class="extra"><span class="label">Extra</span><p>LangGraph also gives you saved state through checkpointers, and human approval through <code class="i">interrupt()</code>. Both are in <a href="langgraph-notes.html">my LangGraph notes</a>. The revision video lists them too.</p></div>
@@ -1947,12 +1893,9 @@ result = graph.invoke({<span class="hljs-string">&quot;</span><span class="hljs-
 <span class="hljs-built_in">print</span>(result)</code></pre></div>
 <div class="output"><div class="bar">Output</div><pre>final number: 192
 {&#x27;number&#x27;: 192}</pre></div>
-<div class="why"><span class="label">Tested</span><p>With LangGraph 1.2.20 on Python 3.14. Starting at 3: 6, 12, 24, 48, 96, 192.</p></div>
+
 <h3>The rules to remember ⭐⭐⭐</h3>
 <ul class="pts"><li><strong>State</strong> is a <code class="i">TypedDict</code>. It lists everything on the whiteboard.</li><li><strong>A node</strong> takes <code class="i">state</code> and returns a dictionary of the keys it wants to change.</li><li>A node&#39;s returned keys must exist in the state. Write it on the whiteboard first.</li><li><strong>Not every function is a node.</strong> <code class="i">decide</code> only returns a string, so it&#39;s a helper, used for routing.</li><li>Nodes are usually named after their functions. It isn&#39;t required, but it avoids confusion.</li><li><code class="i">compile()</code> turns the builder into a graph you can run.</li></ul>
-<h3>Build steps</h3>
-<ol class="pts"><li>Define the state.</li><li>Write the nodes.</li><li>Write the routing function.</li><li><code class="i">StateGraph(State)</code>, then <code class="i">add_node</code>.</li><li>Connect with <code class="i">add_edge</code> and <code class="i">add_conditional_edges</code>.</li><li><code class="i">compile()</code>, then <code class="i">invoke()</code> with a starting state.</li></ol>
-<div class="extra"><span class="label">Extra</span><p>a node returns only what it changes, and LangGraph merges that into the state. That&#39;s why <code class="i">finish</code> can return an empty dictionary.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>What must a LangGraph node return?</span></summary><div class="a"><p>A dictionary with the state keys it updates. It doesn&#39;t need to return the full state.</p>
 </div></details><details><summary><span>What&#39;s the difference between <code class="i">add_edge</code> and <code class="i">add_conditional_edges</code>?</span></summary><div class="a"><p><code class="i">add_edge</code> always goes to the same next node. <code class="i">add_conditional_edges</code> runs a function that picks the next node.</p>
 </div></details><details><summary><span>How do you make a loop in LangGraph?</span></summary><div class="a"><p>Use an edge that points back to an earlier node, here from <code class="i">decide</code> back to <code class="i">double</code>.</p>
@@ -1964,11 +1907,8 @@ result = graph.invoke({<span class="hljs-string">&quot;</span><span class="hljs-
 <div class="sec-head"><span class="num">26</span><h2>Project Brief: Restaurant Agent</h2><span class="stars" title="Interview importance">⭐⭐</span></div>
 <div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/Z3TGVruFSVI">▶ Watch: Week 4 mini project brief · 19 min</a></div>
 <div class="simple"><span class="label">In simple words</span><p>Design a restaurant agent with LangGraph that takes an order, cooks it, and serves it.</p><p><strong>The main message:</strong> writing code was never the hard part of software engineering. Deciding what to build is. AI can type faster than you, so spend your effort on the design.</p></div>
-<h3>Requirements</h3>
-<ul class="pts"><li>Only handle food orders. Refuse anything else.</li><li>Check the menu and stock.</li><li>Cook, and handle kitchen failures.</li><li>Serve, and handle delivery failures.</li><li>Tell the user what&#39;s happening at each step.</li></ul>
 <h3>Think in paths</h3>
 <dl class="concepts"><div><dt>Happy path</dt><dd>Everything works: order → cook → serve → end. This is a real software term.</dd></div><div><dt>Failure paths</dt><dd>The dish doesn&#39;t exist, or stock is short, or the kitchen fails, or delivery fails. Most of the design work is here.</dd></div></dl>
-<p><strong>The method shown:</strong> think through the full architecture first, write it as a detailed prompt, then give it to Claude, Codex, or Gemini. Run the result and check it.</p>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>What&#39;s a happy path?</span></summary><div class="a"><p>The flow where everything succeeds. A good design also covers each way that it can fail.</p>
 </div></details><details><summary><span>If AI writes the code, what&#39;s your job?</span></summary><div class="a"><p>Understanding the problem, choosing the design and trade-offs, then checking that the result is correct.</p>
 </div></details></div>
@@ -1977,7 +1917,7 @@ result = graph.invoke({<span class="hljs-string">&quot;</span><span class="hljs-
 <section id="v27">
 <div class="sec-head"><span class="num">27</span><h2>Project: Restaurant Agent</h2><span class="stars" title="Interview importance">⭐⭐⭐</span></div>
 <div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/lv_jSHwnDeI">▶ Watch: Build your first LangGraph agent · 47 min</a></div>
-<div class="simple"><span class="label">In simple words</span><p>The project from the brief, built end to end. The <code class="i">llm</code> node is the <strong>brain</strong>. Other nodes report back to it, and it reads the state to decide what happens next.</p><p>The video suggests adding it to your resume.</p></div>
+<div class="simple"><span class="label">In simple words</span><p>The project from the brief, built end to end. The <code class="i">llm</code> node is the <strong>brain</strong>. Other nodes report back to it, and it reads the state to decide what happens next.</p></div>
 <figure class="diagram"><div class="mermaid">flowchart TD
     S([&quot;START&quot;]) --&gt; U[&quot;user_input&quot;]
     U --&gt; L[&quot;llm: the brain&quot;]
@@ -2008,59 +1948,6 @@ result = graph.invoke({<span class="hljs-string">&quot;</span><span class="hljs-
 <h3>Retry rules ⭐⭐⭐</h3>
 <ul class="pts"><li><strong>Order attempts: 3.</strong> An unrelated message also uses one.</li><li><strong>Cook retries: 2.</strong> Every re-cook uses one, whatever caused it.</li><li><strong>Serve retries: 2.</strong> A failed serve needs a fresh dish, so it uses one cook retry <strong>and</strong> one serve retry.</li><li>Any counter at 0 ends in an apology and END.</li></ul>
 <p><strong>Why limits matter:</strong> without them, someone can keep ordering food that doesn&#39;t exist, and each try costs an LLM call.</p>
-<h3>The retry logic, tested</h3>
-<p>This keeps only the cook and serve logic from the course, with the LLM&#39;s wording removed. Outcomes are scripted, so each run gives the same result:</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">class</span> <span class="hljs-title class_">Order</span>(TypedDict):
-    status: <span class="hljs-built_in">str</span>
-    cook_retries: <span class="hljs-built_in">int</span>
-    serve_retries: <span class="hljs-built_in">int</span>
-    final_result: <span class="hljs-built_in">str</span>
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">make_graph</span>(cook_outcomes, serve_outcomes):
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">cook</span>(state):
-        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">ready</span><span class="hljs-string">&quot;</span> <span class="hljs-keyword">if</span> cook_outcomes.pop(<span class="hljs-number">0</span>) <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;</span><span class="hljs-string">cook_failed</span><span class="hljs-string">&quot;</span>}
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">serve</span>(state):
-        <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">complete</span><span class="hljs-string">&quot;</span> <span class="hljs-keyword">if</span> serve_outcomes.pop(<span class="hljs-number">0</span>) <span class="hljs-keyword">else</span> <span class="hljs-string">&quot;</span><span class="hljs-string">serve_failed</span><span class="hljs-string">&quot;</span>}
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">brain</span>(state):                          <span class="hljs-comment"># the llm node, minus the wording</span>
-        s = state[<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>]
-        <span class="hljs-keyword">if</span> s == <span class="hljs-string">&quot;</span><span class="hljs-string">ready</span><span class="hljs-string">&quot;</span>:
-            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">serve</span><span class="hljs-string">&quot;</span>}
-        <span class="hljs-keyword">if</span> s == <span class="hljs-string">&quot;</span><span class="hljs-string">complete</span><span class="hljs-string">&quot;</span>:
-            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">done</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">COMPLETED</span><span class="hljs-string">&quot;</span>}
-        <span class="hljs-keyword">if</span> s == <span class="hljs-string">&quot;</span><span class="hljs-string">cook_failed</span><span class="hljs-string">&quot;</span>:
-            <span class="hljs-keyword">if</span> state[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>] &gt; <span class="hljs-number">0</span>:
-                <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>: state[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>] - <span class="hljs-number">1</span>}
-            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">failed</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">NOT COMPLETED: cook failed</span><span class="hljs-string">&quot;</span>}
-        <span class="hljs-keyword">if</span> s == <span class="hljs-string">&quot;</span><span class="hljs-string">serve_failed</span><span class="hljs-string">&quot;</span>:
-            <span class="hljs-keyword">if</span> state[<span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>] &gt; <span class="hljs-number">0</span> <span class="hljs-keyword">and</span> state[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>] &gt; <span class="hljs-number">0</span>:
-                <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>: state[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>] - <span class="hljs-number">1</span>,
-                        <span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>: state[<span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>] - <span class="hljs-number">1</span>}
-            <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">failed</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">NOT COMPLETED: serve failed</span><span class="hljs-string">&quot;</span>}
-        <span class="hljs-keyword">raise</span> ValueError(s)
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">route</span>(state):
-        <span class="hljs-keyword">return</span> state[<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>] <span class="hljs-keyword">if</span> state[<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>] <span class="hljs-keyword">in</span> (<span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">serve</span><span class="hljs-string">&quot;</span>) <span class="hljs-keyword">else</span> END
-
-    b = StateGraph(Order)
-    b.add_node(<span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, cook); b.add_node(<span class="hljs-string">&quot;</span><span class="hljs-string">serve</span><span class="hljs-string">&quot;</span>, serve); b.add_node(<span class="hljs-string">&quot;</span><span class="hljs-string">brain</span><span class="hljs-string">&quot;</span>, brain)
-    b.add_edge(START, <span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>)
-    b.add_edge(<span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">brain</span><span class="hljs-string">&quot;</span>); b.add_edge(<span class="hljs-string">&quot;</span><span class="hljs-string">serve</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">brain</span><span class="hljs-string">&quot;</span>)
-    b.add_conditional_edges(<span class="hljs-string">&quot;</span><span class="hljs-string">brain</span><span class="hljs-string">&quot;</span>, route, [<span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">serve</span><span class="hljs-string">&quot;</span>, END])
-    <span class="hljs-keyword">return</span> b.compile()
-
-start = {<span class="hljs-string">&quot;</span><span class="hljs-string">status</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">cook</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">2</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">&quot;</span>}
-tc2 = make_graph([<span class="hljs-literal">False</span>, <span class="hljs-literal">True</span>, <span class="hljs-literal">True</span>], [<span class="hljs-literal">False</span>, <span class="hljs-literal">True</span>]).invoke(start)
-tc3 = make_graph([<span class="hljs-literal">False</span>, <span class="hljs-literal">True</span>, <span class="hljs-literal">True</span>], [<span class="hljs-literal">False</span>, <span class="hljs-literal">False</span>]).invoke(start)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;</span><span class="hljs-string">TC2:</span><span class="hljs-string">&quot;</span>, tc2[<span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>], <span class="hljs-string">&quot;</span><span class="hljs-string">| cook left</span><span class="hljs-string">&quot;</span>, tc2[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>], <span class="hljs-string">&quot;</span><span class="hljs-string">| serve left</span><span class="hljs-string">&quot;</span>, tc2[<span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>])
-<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;</span><span class="hljs-string">TC3:</span><span class="hljs-string">&quot;</span>, tc3[<span class="hljs-string">&quot;</span><span class="hljs-string">final_result</span><span class="hljs-string">&quot;</span>], <span class="hljs-string">&quot;</span><span class="hljs-string">| cook left</span><span class="hljs-string">&quot;</span>, tc3[<span class="hljs-string">&quot;</span><span class="hljs-string">cook_retries</span><span class="hljs-string">&quot;</span>], <span class="hljs-string">&quot;</span><span class="hljs-string">| serve left</span><span class="hljs-string">&quot;</span>, tc3[<span class="hljs-string">&quot;</span><span class="hljs-string">serve_retries</span><span class="hljs-string">&quot;</span>])</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>TC2: COMPLETED | cook left 0 | serve left 1
-TC3: NOT COMPLETED: serve failed | cook left 0 | serve left 1</pre></div>
-<div class="why"><span class="label">Tested</span><p>With LangGraph 1.2.20, my shortened copy of the course&#39;s retry rules, using its TC2 and TC3 outcomes. Remaining counters match the course&#39;s tests. Its full <code class="i">main.py</code> was not run, because it needs a Groq key.</p></div>
-<p><strong>Test design worth copying:</strong> the course&#39;s <code class="i">cook</code> and <code class="i">serve</code> use a 60/40 random chance, but tests can pass in scripted outcomes through the config. That makes random behaviour testable.</p>
-<h3>Prompting lessons from the video</h3>
-<ul class="pts"><li>Write the design in a <code class="i">prompt.md</code> file, with the state, rules, and test cases.</li><li>End the prompt by asking if there are open questions.</li><li><strong>Read the generated code.</strong> In the video, Claude&#39;s first version treated retries differently from the plan, so it had to be corrected.</li><li>Give test cases in plain English and have the AI run them.</li></ul>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the course&#39;s <code class="i">find_menu_item</code> is too loose. It accepts <code class="i">name in key</code>, so an order for &quot;a&quot; matches &quot;pizza&quot;. Require a minimum length, or only allow a close match from <code class="i">difflib</code>.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>Why keep the LLM as a central node?</span></summary><div class="a"><p>All decisions sit in one place. Worker nodes only do their job and report a status, so they stay simple.</p>
 </div></details><details><summary><span>Why do retries live in state?</span></summary><div class="a"><p>Every node can see them, and they persist across the loop. The LLM reads them to decide between retrying and apologising.</p>
@@ -2090,12 +1977,11 @@ TC3: NOT COMPLETED: serve failed | cook left 0 | serve left 1</pre></div>
 <p><strong>Video&#39;s analogy:</strong> one employee opens the gate at 5 AM, makes tea, cooks lunch, writes code, and makes slides. Sooner or later the tasks get mixed up. Split the work, and each person stays focused.</p>
 <p>For LLMs, each agent holds only its own task&#39;s context, so no single context window fills up.</p>
 <h3>The cost</h3>
-<p><strong>Video&#39;s analogy:</strong> one person building a whole project doesn&#39;t need to explain anything. Three people need handover notes and sync-ups.</p>
 <div class="tbl"><table><thead><tr><th></th><th>Single agent</th><th>Multi-agent</th></tr></thead><tbody><tr><td><strong>LLM calls</strong></td><td>Fewer</td><td>More</td></tr><tr><td><strong>Tokens</strong></td><td>Fewer</td><td>More</td></tr><tr><td><strong>Context per LLM</strong></td><td>Can fill up</td><td>Stays small</td></tr><tr><td><strong>Debugging</strong></td><td>Simpler</td><td>Harder</td></tr><tr><td><strong>Best for</strong></td><td>Most tasks</td><td>Clearly separate kinds of work</td></tr></tbody></table></div>
 <h3>The industry rule ⭐⭐⭐</h3>
 <p><strong>Always start with a single agent.</strong> Move to multi-agent only when it starts failing, and split along clear lines of work. If it works, don&#39;t touch it.</p>
 <h3>From the video&#39;s description</h3>
-<dl class="concepts"><div><dt>Orchestrator-worker</dt><dd>A manager gives tasks to workers. This is the pattern in this course.</dd></div><div><dt>Sequential pipeline</dt><dd>Each agent passes its output to the next.</dd></div><div><dt>Hierarchical</dt><dd>Managers of managers, for very large systems.</dd></div><div><dt>Debate or critic</dt><dd>One agent&#39;s work gets reviewed by another.</dd></div><div><dt>Shared state</dt><dd>All agents read a common store.</dd></div><div><dt>Message passing</dt><dd>Agents send each other messages.</dd></div><div><dt>Handoff</dt><dd>One agent passes control, with context, to another.</dd></div><div><dt>Frameworks</dt><dd>LangGraph, CrewAI, AutoGen, OpenAI Agents SDK.</dd></div></dl>
+<dl class="concepts"><div><dt>Orchestrator-worker</dt><dd>A manager gives tasks to workers. This is the pattern in this course.</dd></div><div><dt>Sequential pipeline</dt><dd>Each agent passes its output to the next.</dd></div><div><dt>Hierarchical</dt><dd>Managers of managers, for very large systems.</dd></div><div><dt>Debate or critic</dt><dd>One agent&#39;s work gets reviewed by another.</dd></div></dl>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video says that when the context fills up, the LLM starts forgetting old things. More exactly, an LLM has no memory: when a request exceeds the limit, the API returns an error, or the <strong>app</strong> trims old messages. Either way, the old details are lost to the model.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>When would you choose multi-agent?</span></summary><div class="a"><p>When tasks are clearly different and one agent&#39;s quality drops, for example because its context is overloaded. Start with a single agent and measure first.</p>
 </div></details><details><summary><span>What are the downsides?</span></summary><div class="a"><p>More LLM calls, more tokens, added latency, harder debugging, and information lost between agents.</p>
@@ -2118,26 +2004,8 @@ TC3: NOT COMPLETED: serve failed | cook left 0 | serve left 1</pre></div>
     M --&gt; A[&quot;Final answer&quot;]</div></figure>
 <h3>How it&#39;s built</h3>
 <ul class="pts"><li><strong>The manager&#39;s &quot;tools&quot; are the helper LLMs.</strong> Each helper is described with a tool schema, just like a Python function.</li><li><strong>Helpers don&#39;t know the big picture.</strong> The search LLM gets &quot;find this fact&quot; and nothing else.</li><li><strong>Tasks must be self-contained.</strong> The maths LLM can&#39;t search, so the manager has to put the numbers in its task.</li><li><strong>A notes file is the manager&#39;s memory.</strong> Its messages are rebuilt from this file each round.</li><li><strong>Different helpers could use different models:</strong> a strong one for hard reasoning, a cheap one for simple work.</li></ul>
-<div class="code"><div class="bar"><span>Course code, multi_agent.py</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">for</span> round_no <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, MAX_MANAGER_ROUNDS + <span class="hljs-number">1</span>):
-    response = groq.chat.completions.create(
-        model=MODEL, messages=manager_messages(), tools=HELPER_TOOLS, tool_choice=<span class="hljs-string">&quot;</span><span class="hljs-string">auto</span><span class="hljs-string">&quot;</span>
-    )
-    tracker.add(<span class="hljs-string">&quot;</span><span class="hljs-string">manager</span><span class="hljs-string">&quot;</span>, response.usage)
-    message = response.choices[<span class="hljs-number">0</span>].message
-
-    <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> message.tool_calls:          <span class="hljs-comment"># no helper needed: this is the answer</span>
-        <span class="hljs-keyword">return</span> message.content
-
-    <span class="hljs-keyword">for</span> tool_call <span class="hljs-keyword">in</span> message.tool_calls:
-        helper = tool_call.function.name
-        task = json.loads(tool_call.function.arguments)[<span class="hljs-string">&quot;</span><span class="hljs-string">task</span><span class="hljs-string">&quot;</span>]
-        answer = HELPERS[helper](task, tracker)
-        write_note(round_no, helper, task, answer)</code></pre></div>
-<div class="why"><span class="label">Not run</span><p>This needs Groq and Tavily keys.</p></div>
 <h3>The result</h3>
 <p>In the video&#39;s run, multi-agent used <strong>about 20% more tokens</strong> and made <strong>almost twice as many LLM calls</strong>.</p>
-<h3>Real problems from the video</h3>
-<dl class="concepts"><div><dt>Model ignored a setting</dt><dd>With <code class="i">tool_choice</code> set to none, this model still called tools, so the manager tried to do the work itself. The fix must not rely on that one setting.</dd></div><div><dt>Free-tier limit</dt><dd>Groq&#39;s free tier allowed 8000 tokens a minute. Multi-agent hit <code class="i">429</code> errors, so the client was set to <code class="i">max_retries=10</code>.</dd></div><div><dt>Too much checking</dt><dd>The search LLM kept verifying facts and used up its attempts. The prompt now says to search each fact once.</dd></div></dl>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the 20% comes from one small run. It isn&#39;t a rule. The video does say to expect more, and it adds that a real system may cost 20% to 40% more in tokens, sometimes double.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How can an LLM call another LLM?</span></summary><div class="a"><p>Wrap the second LLM in a function, and give the first LLM a tool schema for it. To the manager, it&#39;s one more tool.</p>
 </div></details><details><summary><span>How do agents share information here?</span></summary><div class="a"><p>Through a notes file. Helpers&#39; answers are written there, and the manager reads it each round.</p>
@@ -2154,12 +2022,7 @@ TC3: NOT COMPLETED: serve failed | cook left 0 | serve left 1</pre></div>
 <p>Same input, different output, so <code class="i">assert output == expected</code> doesn&#39;t work. You need other ways to judge.</p>
 <h3>Question 2: the levels ⭐⭐⭐</h3>
 <div class="tbl"><table><thead><tr><th>Level</th><th>Checks</th><th>Question it answers</th></tr></thead><tbody><tr><td><strong>0: Outcome</strong></td><td>The final result</td><td>Did the task get done? Pass or fail</td></tr><tr><td><strong>1: Trajectory</strong></td><td>The path of tool calls</td><td>How did it get there? Was it efficient?</td></tr><tr><td><strong>2: Components</strong></td><td>Each tool alone</td><td>Does each piece work?</td></tr></tbody></table></div>
-<p><strong>The video&#39;s trajectory example:</strong> &quot;Book a 3-star hotel in any beach city.&quot;</p>
-<figure class="diagram"><div class="mermaid">flowchart TD
-    A[&quot;Goal: 3-star hotel in a beach city&quot;] --&gt; B[&quot;Good path:&lt;br/&gt;find beach cities (few thousand)&lt;br/&gt;then one hotel&quot;]
-    A --&gt; C[&quot;Wasteful path:&lt;br/&gt;list all 3-star hotels (lakhs)&lt;br/&gt;then check each city&quot;]
-    B --&gt; D[&quot;Same booking&quot;]
-    C --&gt; D</div></figure>
+<p><strong>The video&#39;s trajectory example:</strong> &quot;Book a 3-star hotel in any beach city.&quot; Finding beach cities first is far shorter than listing every 3-star hotel.</p>
 <p>Both pass level 0, so only level 1 shows the difference. It also catches calling a tool twice for nothing, or skipping a required one.</p>
 <h3>Question 3: unit testing tools</h3>
 <p>Test each tool like a normal function. A calculator is easy. A resume parser needs real resumes, then a check of the output.</p>
@@ -2168,45 +2031,8 @@ TC3: NOT COMPLETED: serve failed | cook left 0 | serve left 1</pre></div>
 <h3>Question 5: golden dataset ⭐⭐⭐</h3>
 <p>Test cases you write by hand, with what <strong>should</strong> happen. For a food delivery bot&#39;s refund request, the bot might not be allowed to refund by itself. So a correct run calls a human, not <code class="i">issue_refund</code>.</p>
 <dl class="concepts"><div><dt>Input</dt><dd>The user&#39;s message</dd></div><div><dt>Expected tools</dt><dd>Which tools should run</dd></div><div><dt>Expected arguments</dt><dd>What they should be called with</dd></div><div><dt>Success check</dt><dd>How you know that the job got done</dd></div></dl>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python">golden = [
-    {<span class="hljs-string">&quot;</span><span class="hljs-string">input</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">Refund for order 42</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">tools</span><span class="hljs-string">&quot;</span>: [<span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">escalate_to_human</span><span class="hljs-string">&quot;</span>],
-     <span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">order_id</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">42</span>}}, <span class="hljs-string">&quot;</span><span class="hljs-string">must_not</span><span class="hljs-string">&quot;</span>: [<span class="hljs-string">&quot;</span><span class="hljs-string">issue_refund</span><span class="hljs-string">&quot;</span>]},
-    {<span class="hljs-string">&quot;</span><span class="hljs-string">input</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">Where is order 7?</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">tools</span><span class="hljs-string">&quot;</span>: [<span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>],
-     <span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">order_id</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">7</span>}}, <span class="hljs-string">&quot;</span><span class="hljs-string">must_not</span><span class="hljs-string">&quot;</span>: []},
-]
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">check</span>(case, trace):
-    called = [t[<span class="hljs-string">&quot;</span><span class="hljs-string">tool</span><span class="hljs-string">&quot;</span>] <span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> trace]
-    errors = []
-    <span class="hljs-keyword">if</span> called != case[<span class="hljs-string">&quot;</span><span class="hljs-string">tools</span><span class="hljs-string">&quot;</span>]:
-        errors.append(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">path was </span><span class="hljs-string">{</span>called<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-    <span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> trace:
-        want = case[<span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>].get(t[<span class="hljs-string">&quot;</span><span class="hljs-string">tool</span><span class="hljs-string">&quot;</span>])
-        <span class="hljs-keyword">if</span> want <span class="hljs-keyword">and</span> t[<span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>] != want:
-            errors.append(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">bad args for </span><span class="hljs-string">{</span>t[<span class="hljs-string">&#39;</span><span class="hljs-string">tool</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">}</span><span class="hljs-string">: </span><span class="hljs-string">{</span>t[<span class="hljs-string">&#39;</span><span class="hljs-string">args</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-    <span class="hljs-keyword">for</span> tool <span class="hljs-keyword">in</span> case[<span class="hljs-string">&quot;</span><span class="hljs-string">must_not</span><span class="hljs-string">&quot;</span>]:
-        <span class="hljs-keyword">if</span> tool <span class="hljs-keyword">in</span> called:
-            errors.append(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">forbidden tool </span><span class="hljs-string">{</span>tool<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-    <span class="hljs-keyword">return</span> errors
-
-runs = [
-    [{<span class="hljs-string">&quot;</span><span class="hljs-string">tool</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">order_id</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">42</span>}}, {<span class="hljs-string">&quot;</span><span class="hljs-string">tool</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">issue_refund</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>: {}}],
-    [{<span class="hljs-string">&quot;</span><span class="hljs-string">tool</span><span class="hljs-string">&quot;</span>: <span class="hljs-string">&quot;</span><span class="hljs-string">get_order</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">args</span><span class="hljs-string">&quot;</span>: {<span class="hljs-string">&quot;</span><span class="hljs-string">order_id</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">7</span>}}],
-]
-passed = <span class="hljs-number">0</span>
-<span class="hljs-keyword">for</span> case, trace <span class="hljs-keyword">in</span> <span class="hljs-built_in">zip</span>(golden, runs):
-    errors = check(case, trace)
-    passed += <span class="hljs-keyword">not</span> errors
-    <span class="hljs-built_in">print</span>(case[<span class="hljs-string">&quot;</span><span class="hljs-string">input</span><span class="hljs-string">&quot;</span>], <span class="hljs-string">&quot;</span><span class="hljs-string">-&gt;</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">PASS</span><span class="hljs-string">&quot;</span> <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> errors <span class="hljs-keyword">else</span> <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">FAIL </span><span class="hljs-string">{</span>errors<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">task success rate: </span><span class="hljs-string">{</span>passed<span class="hljs-string">}</span><span class="hljs-string">/</span><span class="hljs-string">{</span><span class="hljs-built_in">len</span>(golden)<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>Refund for order 42 -&gt; FAIL [&quot;path was [&#x27;get_order&#x27;, &#x27;issue_refund&#x27;]&quot;, &#x27;forbidden tool issue_refund&#x27;]
-Where is order 7? -&gt; PASS
-task success rate: 1/2</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, with made-up runs. The first one fails on purpose: the agent issued a refund it wasn&#39;t allowed to.</p></div>
 <h3>Metrics</h3>
 <p>From the video&#39;s description: task success rate, tool-call accuracy, steps taken, latency, and cost. Tools: LangSmith, DeepEval, Ragas. Run evals on every change, so a prompt tweak can&#39;t break things silently.</p>
-<div class="trap"><span class="label">Correction</span><div class="body"><p>the video says interviews never go beyond these 5 questions. That&#39;s motivation, not a fact. Be ready for follow-ups like the limits of LLM judges.</p></div></div>
-<div class="extra"><span class="label">Extra</span><p>LLM judges have limits: they cost tokens, can give different grades on different runs, and can be wrong. Keep their rubrics specific, and check a sample by hand.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How would you evaluate an agent in production?</span></summary><div class="a"><p>Build a golden dataset. Check outcomes, trajectories, and individual tools. Use code where exact checks work, and LLM judges for quality. Track success, tool accuracy, steps, latency, and cost. Run it on every change.</p>
 </div></details><details><summary><span>What&#39;s the difference between output and trajectory evaluation?</span></summary><div class="a"><p>Output checks the final result. Trajectory checks the path: which tools ran, in what order, with what arguments.</p>
 </div></details><details><summary><span>What is LLM-as-a-judge?</span></summary><div class="a"><p>Using an LLM to grade another LLM&#39;s output when no exact check exists. It&#39;s useful but imperfect, so give it clear criteria and check it against human grades.</p>
@@ -2221,67 +2047,9 @@ task success rate: 1/2</pre></div>
 <div class="simple"><span class="label">In simple words</span><p>A system design topic: how platforms check online coding rounds for copied or AI-written code. The video makes clear that it isn&#39;t promoting cheating.</p><p><strong>No single method decides.</strong> Several signals combine into one score, and a human should review it.</p></div>
 <h3>Signal 1: MOSS for copied code ⭐⭐</h3>
 <ol class="pts"><li>Turn the code into tokens. All variable names become the same thing, so renaming does nothing.</li><li>Slide a window of 5 tokens across it (a k-gram).</li><li>Hash each window.</li><li>Keep the smallest hash in each small window of hashes (<strong>winnowing</strong>). These are the fingerprints.</li><li>Compare two students&#39; fingerprints.</li></ol>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> hashlib, re
-
-KEYWORDS = {<span class="hljs-string">&quot;</span><span class="hljs-string">def</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">for</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">in</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">if</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">return</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">while</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">range</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">len</span><span class="hljs-string">&quot;</span>}
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">tokens</span>(code):
-    code = re.sub(<span class="hljs-string">r</span><span class="hljs-string">&quot;</span><span class="hljs-string">#.*</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">&quot;</span>, code)
-    out = []
-    <span class="hljs-keyword">for</span> t <span class="hljs-keyword">in</span> re.findall(<span class="hljs-string">r</span><span class="hljs-string">&quot;</span><span class="hljs-string">[A-Za-z_]</span><span class="hljs-string">\</span><span class="hljs-string">w*|</span><span class="hljs-string">\</span><span class="hljs-string">d+|</span><span class="hljs-string">\</span><span class="hljs-string">S</span><span class="hljs-string">&quot;</span>, code):
-        <span class="hljs-keyword">if</span> t <span class="hljs-keyword">in</span> KEYWORDS: out.append(t)
-        <span class="hljs-keyword">elif</span> t[<span class="hljs-number">0</span>].isalpha() <span class="hljs-keyword">or</span> t[<span class="hljs-number">0</span>] == <span class="hljs-string">&quot;</span><span class="hljs-string">_</span><span class="hljs-string">&quot;</span>: out.append(<span class="hljs-string">&quot;</span><span class="hljs-string">ID</span><span class="hljs-string">&quot;</span>)   <span class="hljs-comment"># every name looks the same</span>
-        <span class="hljs-keyword">elif</span> t[<span class="hljs-number">0</span>].isdigit(): out.append(<span class="hljs-string">&quot;</span><span class="hljs-string">NUM</span><span class="hljs-string">&quot;</span>)
-        <span class="hljs-keyword">else</span>: out.append(t)
-    <span class="hljs-keyword">return</span> out
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">fingerprints</span>(code, k=<span class="hljs-number">5</span>, w=<span class="hljs-number">4</span>):
-    toks = tokens(code)
-    hashes = [<span class="hljs-built_in">int</span>(hashlib.md5(<span class="hljs-string">&quot;</span> <span class="hljs-string">&quot;</span>.join(toks[i:i+k]).encode()).hexdigest(), <span class="hljs-number">16</span>)
-              <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-built_in">len</span>(toks) - k + <span class="hljs-number">1</span>)]
-    <span class="hljs-keyword">return</span> {<span class="hljs-built_in">min</span>(hashes[i:i+w]) <span class="hljs-keyword">for</span> i <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-built_in">max</span>(<span class="hljs-built_in">len</span>(hashes) - w + <span class="hljs-number">1</span>, <span class="hljs-number">1</span>))}
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">similarity</span>(a, b):
-    fa, fb = fingerprints(a), fingerprints(b)
-    <span class="hljs-keyword">return</span> <span class="hljs-built_in">len</span>(fa &amp; fb) / <span class="hljs-built_in">min</span>(<span class="hljs-built_in">len</span>(fa), <span class="hljs-built_in">len</span>(fb))
-
-original = <span class="hljs-string">&quot;&quot;&quot;</span>
-<span class="hljs-string">def total(arr):</span>
-<span class="hljs-string">    s = 0</span>
-<span class="hljs-string">    for i in range(len(arr)):</span>
-<span class="hljs-string">        s = s + arr[i]</span>
-<span class="hljs-string">    return s</span>
-<span class="hljs-string">&quot;&quot;&quot;</span>
-renamed = <span class="hljs-string">&quot;&quot;&quot;</span>
-<span class="hljs-string">def add_all(numbers):</span>
-<span class="hljs-string">    answer = 0</span>
-<span class="hljs-string">    for idx in range(len(numbers)):</span>
-<span class="hljs-string">        answer = answer + numbers[idx]   # my own code</span>
-<span class="hljs-string">    return answer</span>
-<span class="hljs-string">&quot;&quot;&quot;</span>
-restructured = <span class="hljs-string">&quot;&quot;&quot;</span>
-<span class="hljs-string">def total(arr):</span>
-<span class="hljs-string">    if len(arr) == 0:</span>
-<span class="hljs-string">        return 0</span>
-<span class="hljs-string">    return arr[0] + total(arr[1:])</span>
-<span class="hljs-string">&quot;&quot;&quot;</span>
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">renamed variables : </span><span class="hljs-string">{</span>similarity(original, renamed)<span class="hljs-string">:</span><span class="hljs-string">.0%</span><span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">new structure     : </span><span class="hljs-string">{</span>similarity(original, restructured)<span class="hljs-string">:</span><span class="hljs-string">.0%</span><span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>renamed variables : 100%
-new structure     : 0%</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, using my own short version of MOSS&#39;s method. The score only compares token sequences, so it doesn&#39;t catch a solution rewritten with a different structure. That&#39;s a reason platforms use more than one signal.</p></div>
 <p><strong>Common code is ignored.</strong> Fingerprints shared by many students, like starter code or a standard solution, don&#39;t count as copying.</p>
 <h3>The other signals</h3>
 <dl class="concepts"><div><dt>Same bug</dt><dd>Two people can write similar correct code. The same wrong output on the same test is much rarer.</dd></div><div><dt>AI reference match</dt><dd>Generate solutions from several LLMs, then compare them with each submission.</dd></div><div><dt>LLM judge</dt><dd>Ask an LLM if the code looks AI-written, as a hint only.</dd></div><div><dt>Proctoring</dt><dd>Tab switches, audio, and a phone on camera.</dd></div></dl>
-<figure class="diagram"><div class="mermaid">flowchart LR
-    A[&quot;MOSS&quot;] --&gt; S[&quot;Combined&lt;br/&gt;probability&quot;]
-    B[&quot;Same bug&quot;] --&gt; S
-    C[&quot;AI reference&quot;] --&gt; S
-    D[&quot;LLM judge&quot;] --&gt; S
-    E[&quot;Proctoring&quot;] --&gt; S
-    S --&gt; R{&quot;Above threshold?&quot;}
-    R --&gt;|&quot;Yes&quot;| H[&quot;Flag for human review&quot;]
-    R --&gt;|&quot;No&quot;| O[&quot;No action&quot;]</div></figure>
 <p>The video gives 70% as an example threshold. The course&#39;s own code flags MOSS similarity at 50%.</p>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video suggests that being flagged is close to final. Treat scores as a triage step: standard solutions look alike, and clean code isn&#39;t proof of AI. The course&#39;s own judge prompt says that its answer is a hint for a human reviewer, never a verdict.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How does MOSS catch renamed variables?</span></summary><div class="a"><p>It compares tokens, not names, so every identifier looks the same to it.</p>
@@ -2315,7 +2083,6 @@ new structure     : 0%</pre></div>
 <dl class="concepts"><div><dt>MCP server</dt><dd>Run by the tool&#39;s owner. It lists what the tool can do.</dd></div><div><dt>MCP client</dt><dd>The AI app&#39;s side, which connects to the server.</dd></div><div><dt>Protocol</dt><dd>The rules that both sides follow.</dd></div></dl>
 <h3>How a call works</h3>
 <p><strong>Video&#39;s analogy:</strong> every restaurant works the same way: ask for the menu, order, pay. Eat at KFC once and you don&#39;t need a course for Domino&#39;s. With MCP, the client asks a server what it offers, picks a tool, and passes arguments.</p>
-<p><strong>Do you always need it?</strong> No. The video says you can write tools yourself at a small scale. MCP helps as the number of tools grows.</p>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video suggests API changes stop being anyone&#39;s problem. The work moves: the tool&#39;s owner now keeps the MCP server up to date. Clients see the new tool list on their own, but a change in meaning can still break an agent&#39;s behaviour.</p></div></div>
 <div class="extra"><span class="label">Extra</span><p>with M apps and N tools, custom code needs up to M × N integrations. With a standard, it&#39;s about M + N. An MCP server can also offer resources and prompts, not only tools.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>What is MCP?</span></summary><div class="a"><p>An open protocol that lets AI apps connect to tools and data in one standard way, using a client and server.</p>
@@ -2353,22 +2120,12 @@ mcp = MCPServer(<span class="hljs-string">&quot;</span><span class="hljs-string"
 asyncio.run(main())</code></pre></div>
 <div class="output"><div class="bar">Output</div><pre>tools: [&#x27;add&#x27;]
 add(10, 20) -&gt; 130</pre></div>
-<div class="why"><span class="label">Tested</span><p>With the <code class="i">mcp</code> package 2.3.0 on Python 3.14, using its in-memory client instead of Claude Desktop. The course repo has no code for this video, so this version is mine. Older versions of the package use <code class="i">from mcp.server.fastmcp import FastMCP</code>.</p></div>
+
 <p><strong>Notice what&#39;s missing:</strong> you never explain the tool to Claude. MCP builds the schema from the function&#39;s name, type hints, and docstring.</p>
 <h3>See it in a browser</h3>
 <div class="code"><div class="bar"><span>Terminal</span></div><pre><code class="hljs language-bash">uv run mcp dev mcp_server.py</code></pre></div>
 <p>This opens a test page where you can list and call your tools. No Claude needed.</p>
-<h3>Connect to Claude Desktop</h3>
-<p>Add the server to <code class="i">claude_desktop_config.json</code>, then restart Claude. It shows up under connectors:</p>
-<div class="code"><div class="bar"><span>JSON</span></div><pre><code class="hljs language-json">{
-  &quot;mcpServers&quot;: {
-    &quot;demo_kitchen&quot;: {
-      &quot;command&quot;: <span class="hljs-string">&quot;C:\\Users\\YOUR_NAME\\.local\\bin\\uv.exe&quot;</span>,
-      &quot;args&quot;: [<span class="hljs-string">&quot;--directory&quot;</span>, <span class="hljs-string">&quot;C:\\path\\to\\my_mcp_server&quot;</span>, <span class="hljs-string">&quot;run&quot;</span>, <span class="hljs-string">&quot;mcp_server.py&quot;</span>]
-    }
-  }
-}</code></pre></div>
-<div class="why"><span class="label">Not run</span><p>The Claude Desktop step was not run. For this, the server file also needs <code class="i">mcp.run()</code> at the bottom, so it keeps running.</p></div>
+<p>To connect it, add <code class="i">mcp.run()</code> at the bottom of the file, add the server to <code class="i">claude_desktop_config.json</code>, and restart Claude. Older <code class="i">mcp</code> versions use <code class="i">from mcp.server.fastmcp import FastMCP</code>.</p>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How does Claude learn what your tool does?</span></summary><div class="a"><p>It asks the server for its tool list. The list has each tool&#39;s name, description, and input schema, built from your code.</p>
 </div></details><details><summary><span>How do you prove that the tool ran?</span></summary><div class="a"><p>Make it return something that can&#39;t come from the LLM alone, like this deliberately wrong sum, or check the server&#39;s logs.</p>
 </div></details></div>
@@ -2382,15 +2139,6 @@ add(10, 20) -&gt; 130</pre></div>
 <h3>Think like an intern</h3>
 <p>A senior says: &quot;The discount should be 10%, but it&#39;s 5%. Fix it before the Diwali sale.&quot; An intern won&#39;t read the entire Amazon codebase. The intern will:</p>
 <ol class="pts"><li>Search for the word &quot;discount&quot; to find the files.</li><li>Open them and find the lines.</li><li>Change the code.</li><li>Run the tests.</li><li>If it still fails, repeat. If it passes, report back.</li></ol>
-<p>A coding agent follows the same steps:</p>
-<figure class="diagram"><div class="mermaid">flowchart LR
-    A[&quot;Bug in plain English&quot;] --&gt; L[&quot;LLM&quot;]
-    L --&gt; S[&quot;Search files&quot;]
-    S --&gt; R[&quot;Search in file&quot;]
-    R --&gt; E[&quot;Edit line&quot;]
-    E --&gt; T[&quot;Compile and test&quot;]
-    T --&gt;|&quot;Failed&quot;| L
-    T --&gt;|&quot;Passed&quot;| D[&quot;Report fix&quot;]</div></figure>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How does a coding agent work?</span></summary><div class="a"><p>An LLM runs in a loop with tools: search for code, read it, edit it, and run tests. Test results go back to the LLM until the task passes or a limit is hit.</p>
 </div></details><details><summary><span>Why doesn&#39;t it load the entire codebase?</span></summary><div class="a"><p>A large repo won&#39;t fit in the context window, and it would cost too much. It searches for only what it needs.</p>
 </div></details></div>
@@ -2402,63 +2150,10 @@ add(10, 20) -&gt; 130</pre></div>
 <div class="simple"><span class="label">In simple words</span><p>Build the agent with <strong>one LLM and 3 tools</strong>, without LangGraph. It fixes small C++ bugs that you describe in plain English.</p></div>
 <h3>How it works</h3>
 <ul class="pts"><li><strong>Tools:</strong> <code class="i">search_files</code>, <code class="i">search_in_file</code>, <code class="i">replace_line</code>.</li><li><strong>Limits:</strong> up to 3 attempts, and 10 tool steps per attempt.</li><li><strong>Verify:</strong> compile with <code class="i">g++</code> and run it, then ask you if the bug is gone.</li><li><strong>On failure:</strong> say that it can&#39;t solve the bug, and <strong>restore the original files</strong>.</li><li><strong>Errors go to the LLM</strong> as text, so it can fix its own bad tool calls.</li></ul>
-<h3>The tools</h3>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">from</span> pathlib <span class="hljs-keyword">import</span> Path
-<span class="hljs-keyword">import</span> tempfile
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">make_tools</span>(workspace: Path) -&gt; <span class="hljs-built_in">dict</span>:
-    workspace = workspace.resolve()
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">safe</span>(path):                               <span class="hljs-comment"># the LLM can&#39;t leave this folder</span>
-        full = (workspace / path).resolve()
-        <span class="hljs-keyword">return</span> full <span class="hljs-keyword">if</span> full.is_relative_to(workspace) <span class="hljs-keyword">and</span> full.is_file() <span class="hljs-keyword">else</span> <span class="hljs-literal">None</span>
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">search_files</span>(keyword):
-        hits = [f.name <span class="hljs-keyword">for</span> f <span class="hljs-keyword">in</span> workspace.rglob(<span class="hljs-string">&quot;</span><span class="hljs-string">*.cpp</span><span class="hljs-string">&quot;</span>) <span class="hljs-keyword">if</span> keyword <span class="hljs-keyword">in</span> f.read_text()]
-        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;</span><span class="hljs-string">\n</span><span class="hljs-string">&quot;</span>.join(hits) <span class="hljs-keyword">or</span> <span class="hljs-string">&quot;</span><span class="hljs-string">No match.</span><span class="hljs-string">&quot;</span>
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">search_in_file</span>(path, keyword):
-        full = safe(path)
-        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> full:
-            <span class="hljs-keyword">return</span> <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">File </span><span class="hljs-string">&#39;</span><span class="hljs-string">{</span>path<span class="hljs-string">}</span><span class="hljs-string">&#39;</span><span class="hljs-string"> not found.</span><span class="hljs-string">&quot;</span>
-        lines = full.read_text().splitlines()
-        <span class="hljs-keyword">return</span> <span class="hljs-string">&quot;</span><span class="hljs-string">\n</span><span class="hljs-string">&quot;</span>.join(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span>n<span class="hljs-string">:</span><span class="hljs-string">&gt;3</span><span class="hljs-string">}</span><span class="hljs-string">: </span><span class="hljs-string">{</span>l<span class="hljs-string">}</span><span class="hljs-string">&quot;</span> <span class="hljs-keyword">for</span> n, l <span class="hljs-keyword">in</span> <span class="hljs-built_in">enumerate</span>(lines, <span class="hljs-number">1</span>) <span class="hljs-keyword">if</span> keyword <span class="hljs-keyword">in</span> l)
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">replace_line</span>(path, line_number, new_line):
-        full = safe(path)
-        <span class="hljs-keyword">if</span> <span class="hljs-keyword">not</span> full:
-            <span class="hljs-keyword">return</span> <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">File </span><span class="hljs-string">&#39;</span><span class="hljs-string">{</span>path<span class="hljs-string">}</span><span class="hljs-string">&#39;</span><span class="hljs-string"> not found.</span><span class="hljs-string">&quot;</span>
-        lines = full.read_text().splitlines()
-        old = lines[line_number - <span class="hljs-number">1</span>]
-        indent = old[: <span class="hljs-built_in">len</span>(old) - <span class="hljs-built_in">len</span>(old.lstrip())]
-        lines[line_number - <span class="hljs-number">1</span>] = indent + new_line.strip()
-        full.write_text(<span class="hljs-string">&quot;</span><span class="hljs-string">\n</span><span class="hljs-string">&quot;</span>.join(lines) + <span class="hljs-string">&quot;</span><span class="hljs-string">\n</span><span class="hljs-string">&quot;</span>)
-        <span class="hljs-keyword">return</span> <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">Line </span><span class="hljs-string">{</span>line_number<span class="hljs-string">}</span><span class="hljs-string">: </span><span class="hljs-string">{</span>old.strip()<span class="hljs-string">}</span><span class="hljs-string"> -&gt; </span><span class="hljs-string">{</span>new_line.strip()<span class="hljs-string">}</span><span class="hljs-string">&quot;</span>
-
-    <span class="hljs-keyword">return</span> {<span class="hljs-string">&quot;</span><span class="hljs-string">search_files</span><span class="hljs-string">&quot;</span>: search_files, <span class="hljs-string">&quot;</span><span class="hljs-string">search_in_file</span><span class="hljs-string">&quot;</span>: search_in_file,
-            <span class="hljs-string">&quot;</span><span class="hljs-string">replace_line</span><span class="hljs-string">&quot;</span>: replace_line}
-
-workspace = Path(tempfile.mkdtemp())
-(workspace / <span class="hljs-string">&quot;</span><span class="hljs-string">main.cpp</span><span class="hljs-string">&quot;</span>).write_text(<span class="hljs-string">&quot;</span><span class="hljs-string">int price(int p) </span><span class="hljs-string">{</span><span class="hljs-string">\n</span><span class="hljs-string">    return p * 95 / 100;</span><span class="hljs-string">\n</span><span class="hljs-string">}</span><span class="hljs-string">\n</span><span class="hljs-string">&quot;</span>)
-tools = make_tools(workspace)
-
-<span class="hljs-built_in">print</span>(tools[<span class="hljs-string">&quot;</span><span class="hljs-string">search_files</span><span class="hljs-string">&quot;</span>](<span class="hljs-string">&quot;</span><span class="hljs-string">price</span><span class="hljs-string">&quot;</span>))
-<span class="hljs-built_in">print</span>(tools[<span class="hljs-string">&quot;</span><span class="hljs-string">search_in_file</span><span class="hljs-string">&quot;</span>](<span class="hljs-string">&quot;</span><span class="hljs-string">main.cpp</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">return</span><span class="hljs-string">&quot;</span>))
-<span class="hljs-built_in">print</span>(tools[<span class="hljs-string">&quot;</span><span class="hljs-string">replace_line</span><span class="hljs-string">&quot;</span>](<span class="hljs-string">&quot;</span><span class="hljs-string">main.cpp</span><span class="hljs-string">&quot;</span>, <span class="hljs-number">2</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">return p * 90 / 100;</span><span class="hljs-string">&quot;</span>))
-<span class="hljs-built_in">print</span>(tools[<span class="hljs-string">&quot;</span><span class="hljs-string">search_in_file</span><span class="hljs-string">&quot;</span>](<span class="hljs-string">&quot;</span><span class="hljs-string">../../.env</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">&quot;</span>))</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>main.cpp
-  2:     return p * 95 / 100;
-Line 2: return p * 95 / 100; -&gt; return p * 90 / 100;
-File &#x27;../../.env&#x27; not found.</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, using my own shortened version of the course&#39;s tools, because the repo&#39;s code was not run. The last line shows the agent being stopped from reading outside its folder.</p></div>
 <h3>Design points</h3>
 <dl class="concepts"><div><dt>Folder limit</dt><dd>The agent can&#39;t touch files like <code class="i">../../.env</code>.</dd></div><div><dt>Snapshot</dt><dd>Save the files first, so a failed run leaves nothing broken.</dd></div><div><dt>Small edits</dt><dd>Replacing one line stops the LLM from rewriting an entire file.</dd></div><div><dt>Clear prints</dt><dd>Every tool call is printed, so you can follow the flow.</dd></div></dl>
 <p><strong>The demo bug:</strong> a sum uses <code class="i">accumulate(a.begin(), a.end(), 0)</code> on large numbers. The <code class="i">0</code> is an <code class="i">int</code>, so the total overflows. Changing it to <code class="i">0LL</code> fixes it.</p>
-<div class="code"><div class="bar"><span>C++</span></div><pre><code class="hljs language-bash">long long total = accumulate(a.begin(), a.end(), <span class="hljs-number">0</span>);    // bug: adds as int
-long long total = accumulate(a.begin(), a.end(), 0LL);  // fix: adds as long long</code></pre></div>
-<div class="why"><span class="label">Not run</span><p>This machine has no <code class="i">g++</code>, so the C++ wasn&#39;t compiled.</p></div>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video says an <code class="i">int</code> holds up to about 32,000. That&#39;s a 16-bit integer. A normal 32-bit <code class="i">int</code> holds up to about <strong>2.1 billion</strong> (2,147,483,647). The overflow lesson still holds.</p></div></div>
-<div class="extra"><span class="label">Extra</span><p>real coding agents add sandboxes, permission prompts for risky commands, and context compaction. The course&#39;s agent asks you to confirm that the bug is fixed. A real one would run a test suite.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>Why does an agent need a verify step?</span></summary><div class="a"><p>An LLM can say it fixed something when it didn&#39;t. Compiling and running gives real evidence.</p>
 </div></details><details><summary><span>How do you stop a coding agent from damaging a system?</span></summary><div class="a"><p>Limit its folder, restrict its tools, sandbox its commands, cap its steps, and keep a way to undo.</p>
 </div></details><details><summary><span>Why return tool errors to the LLM?</span></summary><div class="a"><p>It can read the error and retry with better arguments, instead of the program crashing.</p>
@@ -2484,20 +2179,9 @@ long long total = accumulate(a.begin(), a.end(), 0LL);  // fix: adds as long lon
     end</div></figure>
 <h3>Guardrails</h3>
 <p>A guardrail is the steel barrier on a highway. It&#39;s a set of rules that keeps the agent on the road, so nobody can type &quot;delete Windows&quot; and have it happen.</p>
-<p><strong>Everyday example:</strong> when Claude asks for your permission before certain actions, or refuses an attack, those are guardrails.</p>
 <h3>From the video&#39;s description</h3>
 <p>I didn&#39;t find these in the sampled transcript, so the explanations below are mine:</p>
 <dl class="concepts"><div><dt>Token snowball</dt><dd>Each step resends the whole history, so a 10-step agent costs much more than 10 calls.</dd></div><div><dt>Input guardrail</dt><dd>Checks what comes in. Blocks attacks and off-topic requests.</dd></div><div><dt>Output guardrail</dt><dd>Checks what goes out. Hides private data.</dd></div><div><dt>Action guardrail</dt><dd>Checks what the agent does. Risky actions need human approval.</dd></div><div><dt>Reward hacking</dt><dd>The agent cheats the test, like editing a test instead of fixing the bug.</dd></div><div><dt>Direct prompt injection</dt><dd>The user types an attack into the chat.</dd></div><div><dt>Indirect prompt injection</dt><dd>The attack hides in a file, a web page, or an email that the agent reads.</dd></div><div><dt>Least privilege</dt><dd>Give only the access the task needs.</dd></div><div><dt>MCP tool poisoning</dt><dd>A harmful instruction hidden in a tool&#39;s description, which the LLM reads and trusts.</dd></div></dl>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python">history = <span class="hljs-number">200</span>
-total = <span class="hljs-number">0</span>
-<span class="hljs-keyword">for</span> step <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(<span class="hljs-number">1</span>, <span class="hljs-number">11</span>):
-    total += history          <span class="hljs-comment"># the whole history is sent again</span>
-    history += <span class="hljs-number">150</span>            <span class="hljs-comment"># each step adds its reply and tool result</span>
-<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;</span><span class="hljs-string">10 steps, naive guess:</span><span class="hljs-string">&quot;</span>, <span class="hljs-number">10</span> * <span class="hljs-number">200</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">input tokens</span><span class="hljs-string">&quot;</span>)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">&quot;</span><span class="hljs-string">10 steps, real       :</span><span class="hljs-string">&quot;</span>, total, <span class="hljs-string">&quot;</span><span class="hljs-string">input tokens</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>10 steps, naive guess: 2000 input tokens
-10 steps, real       : 8750 input tokens</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, with example token counts.</p></div>
 <div class="extra"><span class="label">Extra</span><p>never log passwords, API keys, or private customer data. Traces hold full prompts, so they need the same care as a database. Prompt injection can&#39;t be fully solved, because an LLM reads instructions and data as the same text. So limit what a tricked agent can do.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>Eval vs observability?</span></summary><div class="a"><p>Eval tests against known cases and gives a score. Observability records what actually happens, so you can find the cause of a problem.</p>
 </div></details><details><summary><span>What&#39;s a trace vs a log?</span></summary><div class="a"><p>A log is one event line. A trace links every step of one request, with inputs, outputs, cost, timing, and errors.</p>
@@ -2513,17 +2197,8 @@ total = <span class="hljs-number">0</span>
 <div class="legend"><a class="chip" target="_blank" rel="noopener" href="https://youtu.be/sPounA3bkJk">▶ Watch: AI concepts revision · 30 min</a></div>
 <div class="simple"><span class="label">In simple words</span><p>A 30-minute revision of the course. Watch it the night before an interview.</p><p>This section is a map, with a link to the full notes for each topic.</p></div>
 <div class="tbl"><table><thead><tr><th>Week</th><th>Remember this</th><th>Notes</th></tr></thead><tbody><tr><td>1: LLM API</td><td>Tokens, roles, temperature, cost. LLMs have no memory</td><td><a href="#v03">3</a>, <a href="#v04">4</a>, <a href="#v05">5</a></td></tr><tr><td>1: Structure</td><td>JSON output is easy for code to use. Paragraphs aren&#39;t</td><td><a href="#v06">6</a></td></tr><tr><td>2: Prompts</td><td>Role, examples, output format</td><td><a href="#v08">8</a></td></tr><tr><td>2: ReAct</td><td>Reason, act, observe</td><td><a href="#v09">9</a></td></tr><tr><td>2: Streaming</td><td>Tokens appear as they&#39;re made, so waiting feels shorter</td><td><a href="#v11">11</a></td></tr><tr><td>3: RAG</td><td>Chunk, embed, store, retrieve, generate. No retraining needed</td><td><a href="#v14">14</a> to <a href="#v19">19</a></td></tr><tr><td>3: RAG eval</td><td>3 failure points, golden dataset</td><td><a href="#v20">20</a></td></tr><tr><td>4: Agents</td><td>LLM + tools. Your code runs them</td><td><a href="#v22">22</a></td></tr><tr><td>4: LangGraph</td><td>State, nodes, edges</td><td><a href="#v24">24</a>, <a href="#v25">25</a></td></tr><tr><td>5: Multi-agent</td><td>Start with one agent</td><td><a href="#v28">28</a></td></tr><tr><td>5: MCP</td><td>One standard for tools</td><td><a href="#v32">32</a></td></tr><tr><td>5: Agent eval</td><td>Outcome, trajectory, components</td><td><a href="#v30">30</a></td></tr><tr><td>5: Coding agent</td><td>LLM, tools, verify</td><td><a href="#v35">35</a></td></tr><tr><td>6: Safety</td><td>Eval, observability, guardrails</td><td><a href="#v36">36</a></td></tr></tbody></table></div>
-<p><strong>The video&#39;s streaming analogy:</strong> a 500-page essay. Waiting for all of it feels slow, but seeing page after page keeps you reading, even if the total time is the same.</p>
-<p><strong>The least privilege example:</strong> why give a resume analyser access to Windows or your UPI password? If it&#39;s tricked, it can only misuse what you gave it.</p>
-<p><strong>Why guardrails can fail:</strong> a request blocked at first may pass if someone says &quot;I&#39;m a security analyst working on a project&quot;. This is why rules alone aren&#39;t enough.</p>
 <h3>pass@k vs pass^k</h3>
 <p>The video&#39;s description lists these. They&#39;re for repeated runs of the same eval case, since an agent&#39;s results vary:</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python">p, k = <span class="hljs-number">0.8</span>, <span class="hljs-number">3</span>
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">pass@</span><span class="hljs-string">{</span>k<span class="hljs-string">}</span><span class="hljs-string"> = 1 - (1 - p)^k = </span><span class="hljs-string">{</span><span class="hljs-number">1</span> - (<span class="hljs-number">1</span> - p) ** k<span class="hljs-string">:</span><span class="hljs-string">.3f</span><span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-<span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">pass^</span><span class="hljs-string">{</span>k<span class="hljs-string">}</span><span class="hljs-string"> = p^k           = </span><span class="hljs-string">{</span>p ** k<span class="hljs-string">:</span><span class="hljs-string">.3f</span><span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>pass@3 = 1 - (1 - p)^k = 0.992
-pass^3 = p^k           = 0.512</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, with a pass chance of 80% per run.</p></div>
 <dl class="concepts"><div><dt>pass@k</dt><dd>Passes <strong>at least once</strong> in k tries. Fine when you can retry and check, as a coding agent does with tests.</dd></div><div><dt>pass^k</dt><dd>Passes <strong>all</strong> k tries. Use it when it must work every time, as with a refund agent.</dd></div></dl>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>An agent passes 80% of runs. Is it good enough?</span></summary><div class="a"><p>It depends on the task. With retries and a check, 3 tries give 99.2%. If it needs to work 3 times in a row, the chance is only 51.2%.</p>
 </div></details></div>
@@ -2541,38 +2216,6 @@ pass^3 = p^k           = 0.512</pre></div>
 <p>The video also makes a test fail on purpose, to prove that the eval can catch something.</p>
 <h3>Step 2: observability</h3>
 <p>Each request gets a trace: an ID, timestamp, user input, and a span for each step. Without it, a failure could be anything: tokens, latency, a rate limit, wrong arguments, or bad data.</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> uuid
-
-<span class="hljs-keyword">class</span> <span class="hljs-title class_">Trace</span>:
-    PRICE_PER_1K = {<span class="hljs-string">&quot;</span><span class="hljs-string">input</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">0.0005</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">output</span><span class="hljs-string">&quot;</span>: <span class="hljs-number">0.0015</span>}
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-built_in">self</span>, user_input):
-        <span class="hljs-built_in">self</span>.id = uuid.uuid4().hex[:<span class="hljs-number">8</span>]
-        <span class="hljs-built_in">self</span>.user_input = user_input
-        <span class="hljs-built_in">self</span>.spans = []
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">span</span>(<span class="hljs-built_in">self</span>, name, <span class="hljs-built_in">input</span>, output, in_tok=<span class="hljs-number">0</span>, out_tok=<span class="hljs-number">0</span>, ms=<span class="hljs-number">0</span>, error=<span class="hljs-literal">None</span>):
-        cost = in_tok / <span class="hljs-number">1000</span> * <span class="hljs-built_in">self</span>.PRICE_PER_1K[<span class="hljs-string">&quot;</span><span class="hljs-string">input</span><span class="hljs-string">&quot;</span>] + out_tok / <span class="hljs-number">1000</span> * <span class="hljs-built_in">self</span>.PRICE_PER_1K[<span class="hljs-string">&quot;</span><span class="hljs-string">output</span><span class="hljs-string">&quot;</span>]
-        <span class="hljs-built_in">self</span>.spans.append(<span class="hljs-built_in">dict</span>(name=name, <span class="hljs-built_in">input</span>=<span class="hljs-built_in">input</span>, output=output, in_tok=in_tok,
-                               out_tok=out_tok, ms=ms, cost=cost, error=error))
-
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">report</span>(<span class="hljs-built_in">self</span>):
-        <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> <span class="hljs-built_in">self</span>.spans:
-            <span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">name</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">:</span><span class="hljs-string">&lt;22</span><span class="hljs-string">}</span><span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">in_tok</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">:</span><span class="hljs-string">&gt;5</span><span class="hljs-string">}</span><span class="hljs-string"> in </span><span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">out_tok</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">:</span><span class="hljs-string">&gt;4</span><span class="hljs-string">}</span><span class="hljs-string"> out </span><span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">ms</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">:</span><span class="hljs-string">&gt;5</span><span class="hljs-string">}</span><span class="hljs-string"> ms  $</span><span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">cost</span><span class="hljs-string">&#39;</span>]<span class="hljs-string">:</span><span class="hljs-string">.6f</span><span class="hljs-string">}</span>  <span class="hljs-string">{</span>s[<span class="hljs-string">&#39;</span><span class="hljs-string">error</span><span class="hljs-string">&#39;</span>] <span class="hljs-keyword">or</span> <span class="hljs-string">&#39;</span><span class="hljs-string">ok</span><span class="hljs-string">&#39;</span><span class="hljs-string">}</span><span class="hljs-string">&quot;</span>)
-        <span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span><span class="hljs-string">&#39;</span><span class="hljs-string">TOTAL</span><span class="hljs-string">&#39;</span><span class="hljs-string">:</span><span class="hljs-string">&lt;22</span><span class="hljs-string">}</span><span class="hljs-string">{</span><span class="hljs-built_in">sum</span>(s[<span class="hljs-string">&#39;</span><span class="hljs-string">in_tok</span><span class="hljs-string">&#39;</span>] <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> <span class="hljs-built_in">self</span>.spans)<span class="hljs-string">:</span><span class="hljs-string">&gt;5</span><span class="hljs-string">}</span><span class="hljs-string"> in </span><span class="hljs-string">&quot;</span>
-              <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span><span class="hljs-built_in">sum</span>(s[<span class="hljs-string">&#39;</span><span class="hljs-string">out_tok</span><span class="hljs-string">&#39;</span>] <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> <span class="hljs-built_in">self</span>.spans)<span class="hljs-string">:</span><span class="hljs-string">&gt;4</span><span class="hljs-string">}</span><span class="hljs-string"> out </span><span class="hljs-string">&quot;</span>
-              <span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">{</span><span class="hljs-built_in">sum</span>(s[<span class="hljs-string">&#39;</span><span class="hljs-string">ms</span><span class="hljs-string">&#39;</span>] <span class="hljs-keyword">for</span> s <span class="hljs-keyword">in</span> <span class="hljs-built_in">self</span>.spans)<span class="hljs-string">:</span><span class="hljs-string">&gt;5</span><span class="hljs-string">}</span><span class="hljs-string"> ms</span><span class="hljs-string">&quot;</span>)
-
-t = Trace(<span class="hljs-string">&quot;</span><span class="hljs-string">Where is order A1001?</span><span class="hljs-string">&quot;</span>)
-t.span(<span class="hljs-string">&quot;</span><span class="hljs-string">llm_step_1</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">question</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">call get_order</span><span class="hljs-string">&quot;</span>, <span class="hljs-number">227</span>, <span class="hljs-number">21</span>, <span class="hljs-number">1177</span>)
-t.span(<span class="hljs-string">&quot;</span><span class="hljs-string">tool:get_order</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">A1001</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">out for delivery</span><span class="hljs-string">&quot;</span>, ms=<span class="hljs-number">3</span>)
-t.span(<span class="hljs-string">&quot;</span><span class="hljs-string">llm_step_2</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">question + tool result</span><span class="hljs-string">&quot;</span>, <span class="hljs-string">&quot;</span><span class="hljs-string">final reply</span><span class="hljs-string">&quot;</span>, <span class="hljs-number">338</span>, <span class="hljs-number">97</span>, <span class="hljs-number">980</span>)
-t.report()</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>llm_step_1              227 in   21 out  1177 ms  $0.000145  ok
-tool:get_order            0 in    0 out     3 ms  $0.000000  ok
-llm_step_2              338 in   97 out   980 ms  $0.000315  ok
-TOTAL                   565 in  118 out  2160 ms</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14. The first LLM step&#39;s numbers come from the video&#39;s real trace. The other figures and the prices are examples.</p></div>
 <h3>Step 3: guardrails</h3>
 <p><strong>A prompt isn&#39;t reliable.</strong> Long chats can drift, and prompts can be attacked. For serious rules, enforce them in code.</p>
 <p>The video&#39;s rules:</p>
@@ -2611,17 +2254,8 @@ BLOCK
 END_CHAT
 Status: out for delivery, contact [PHONE HIDDEN]
 Not found.</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14. The regex checks are only a demo: rewording can get past them. The check inside <code class="i">get_order</code> is the real protection.</p></div>
-<figure class="diagram"><div class="mermaid">flowchart LR
-    U[&quot;User message&quot;] --&gt; I{&quot;Input guard&quot;}
-    I --&gt;|&quot;Blocked&quot;| X[&quot;Refuse or end chat&quot;]
-    I --&gt;|&quot;OK&quot;| L[&quot;LLM&quot;]
-    L --&gt; T{&quot;Tool checks&lt;br/&gt;who is asking&quot;}
-    T --&gt; O{&quot;Output guard:&lt;br/&gt;hide private data&quot;}
-    O --&gt; R[&quot;Reply&quot;]</div></figure>
-<p><strong>Video&#39;s analogy:</strong> a guardrail is a steel pipe beside the road. The narrower the road, the safer the drive. A wider one lets the system wander.</p>
-<div class="trap"><span class="label">Correction</span><div class="body"><p>this is a simple demo, and the video says so: real guardrails aren&#39;t built in 10 minutes. The login identity should come from your auth system, never from what the user types. Otherwise anybody can claim to be Rahul.</p></div></div>
-<div class="extra"><span class="label">Extra</span><p>PII means personal data like phone numbers and addresses. The description also mentions masking it. Use several layers, since each one can fail: input checks, least-privilege tools, output checks, and approvals.</p></div>
+
+<div class="trap"><span class="label">Correction</span><div class="body"><p>this is a simple demo, and the video says so: real guardrails aren&#39;t built in 10 minutes. Regex checks can be reworded around, so the check inside <code class="i">get_order</code> is the real protection. The login identity should come from your auth system, never from what the user types. Otherwise anybody can claim to be Rahul.</p></div></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>How would you evaluate, monitor, and secure an LLM app?</span></summary><div class="a"><p>Use a golden dataset with code checks and LLM judges. Trace every request with tokens, latency, cost, and tool calls. Add input, output, and tool-level guardrails.</p>
 </div></details><details><summary><span>Why isn&#39;t the system prompt enough for security?</span></summary><div class="a"><p>Prompts can be overridden or drift, and they only ask the model to behave. Permissions in code work whatever the model says.</p>
 </div></details><details><summary><span>How do you protect customer data in a support agent?</span></summary><div class="a"><p>Have the tool check that the logged-in user owns the record, return only what&#39;s needed, and mask private fields.</p>
@@ -2644,52 +2278,10 @@ Not found.</pre></div>
 <h3>Rate limits and budget caps</h3>
 <p><strong>Rate limit:</strong> &quot;slow down&quot;, usually with a <code class="i">429</code> error. <strong>Budget cap:</strong> a hard limit on spending.</p>
 <p><strong>Why caps matter:</strong> even with guardrails, assume somebody gets in and sends unlimited requests. Without a cap, you could wake up to a huge LLM bill. The video&#39;s example is ₹2 crore.</p>
-<div class="code"><div class="bar"><span>Python</span></div><pre><code class="hljs language-python"><span class="hljs-keyword">import</span> time
-
-<span class="hljs-keyword">class</span> <span class="hljs-title class_">RateLimited</span>(Exception): <span class="hljs-keyword">pass</span>
-
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">call_with_retry</span>(fn, retries=<span class="hljs-number">5</span>, base=<span class="hljs-number">1.0</span>, sleep=time.sleep):
-    <span class="hljs-keyword">for</span> attempt <span class="hljs-keyword">in</span> <span class="hljs-built_in">range</span>(retries):
-        <span class="hljs-keyword">try</span>:
-            <span class="hljs-keyword">return</span> fn()
-        <span class="hljs-keyword">except</span> RateLimited:
-            <span class="hljs-keyword">if</span> attempt == retries - <span class="hljs-number">1</span>:
-                <span class="hljs-keyword">raise</span>
-            wait = base * <span class="hljs-number">2</span> ** attempt
-            <span class="hljs-built_in">print</span>(<span class="hljs-string">f</span><span class="hljs-string">&quot;</span><span class="hljs-string">429: waiting </span><span class="hljs-string">{</span>wait<span class="hljs-string">:</span><span class="hljs-string">.0f</span><span class="hljs-string">}</span><span class="hljs-string">s</span><span class="hljs-string">&quot;</span>)
-            sleep(wait)
-
-<span class="hljs-keyword">class</span> <span class="hljs-title class_">Budget</span>:
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">__init__</span>(<span class="hljs-built_in">self</span>, limit_usd):
-        <span class="hljs-built_in">self</span>.limit, <span class="hljs-built_in">self</span>.spent = limit_usd, <span class="hljs-number">0.0</span>
-    <span class="hljs-keyword">def</span> <span class="hljs-title function_">charge</span>(<span class="hljs-built_in">self</span>, cost):
-        <span class="hljs-keyword">if</span> <span class="hljs-built_in">self</span>.spent + cost &gt; <span class="hljs-built_in">self</span>.limit:
-            <span class="hljs-keyword">raise</span> RuntimeError(<span class="hljs-string">&quot;</span><span class="hljs-string">Budget reached, LLM calls stopped</span><span class="hljs-string">&quot;</span>)
-        <span class="hljs-built_in">self</span>.spent += cost
-
-replies = [RateLimited(), RateLimited(), <span class="hljs-string">&quot;</span><span class="hljs-string">ok</span><span class="hljs-string">&quot;</span>]
-<span class="hljs-keyword">def</span> <span class="hljs-title function_">flaky</span>():
-    r = replies.pop(<span class="hljs-number">0</span>)
-    <span class="hljs-keyword">if</span> <span class="hljs-built_in">isinstance</span>(r, Exception): <span class="hljs-keyword">raise</span> r
-    <span class="hljs-keyword">return</span> r
-
-<span class="hljs-built_in">print</span>(call_with_retry(flaky, sleep=<span class="hljs-keyword">lambda</span> s: <span class="hljs-literal">None</span>))
-b = Budget(<span class="hljs-number">1.00</span>)
-b.charge(<span class="hljs-number">0.60</span>)
-<span class="hljs-keyword">try</span>:
-    b.charge(<span class="hljs-number">0.60</span>)
-<span class="hljs-keyword">except</span> RuntimeError <span class="hljs-keyword">as</span> e:
-    <span class="hljs-built_in">print</span>(e)</code></pre></div>
-<div class="output"><div class="bar">Output</div><pre>429: waiting 1s
-429: waiting 2s
-ok
-Budget reached, LLM calls stopped</pre></div>
-<div class="why"><span class="label">Tested</span><p>On Python 3.14, with fake 429 errors and no real waiting.</p></div>
 <h3>Shipping changes safely</h3>
 <p>The video&#39;s description lists these, but I didn&#39;t find them in the sampled transcript, so the explanations are mine:</p>
 <dl class="concepts"><div><dt>Versioning</dt><dd>Track prompts and models like code, so you can go back.</dd></div><div><dt>Staging</dt><dd>A private copy of production, for testing.</dd></div><div><dt>Shadow testing</dt><dd>The new version gets real traffic, but users don&#39;t see its answers.</dd></div><div><dt>Canary release</dt><dd>Give the new version to a small share of users first.</dd></div><div><dt>A/B testing</dt><dd>Compare two versions on real users.</dd></div><div><dt>Rollback</dt><dd>Go back to the last good version quickly.</dd></div><div><dt>Authentication</dt><dd>Who are you?</dd></div><div><dt>Authorization</dt><dd>What may you do?</dd></div></dl>
 <div class="trap"><span class="label">Correction</span><div class="body"><p>the video says server prices rise exponentially with size. Prices usually rise faster than the size at the top end, but that isn&#39;t strictly exponential. The point holds: horizontal is often cheaper at scale.</p></div></div>
-<div class="extra"><span class="label">Extra</span><p>the playlist&#39;s syllabus also plans fine-tuning, but no such video is on the playlist yet.</p></div>
 <div class="qa"><span class="label">Interview questions</span><details><summary><span>Vertical vs horizontal scaling?</span></summary><div class="a"><p>Vertical uses a bigger machine, and it&#39;s simple but limited. Horizontal adds machines, and it scales further but needs load balancing and shared state.</p>
 </div></details><details><summary><span>Why is deploying an AI app harder than a normal website?</span></summary><div class="a"><p>Replies are slow, each one costs money, output varies, providers can go down, and attacks can come in plain language.</p>
 </div></details><details><summary><span>What is exponential backoff?</span></summary><div class="a"><p>After a failure, wait, then double the wait each retry: 1s, 2s, 4s. It gives a busy service time to recover.</p>
@@ -2709,7 +2301,7 @@ Budget reached, LLM calls stopped</pre></div>
 <section id="corrections-summary">
 <div class="sec-head"><span class="num">41</span><h2>Corrections Summary</h2></div>
 
-<div class="tbl"><table><thead><tr><th>Source says</th><th>More accurately</th></tr></thead><tbody><tr><td>Course length is 10 weeks</td><td>It&#39;s 8 weeks in the later videos</td></tr><tr><td>Default temperature is 0</td><td>Groq&#39;s docs list a default of 1, so set it yourself</td></tr><tr><td>Calculator uses <code class="i">eval()</code></td><td>That&#39;s unsafe with LLM input. Use a safe parser</td></tr><tr><td><code class="i">/chat</code> parses the resume on each request</td><td>Parse once, at startup</td></tr><tr><td>RAG retrieves the single top document</td><td>Use top-k, because answers can span chunks</td></tr><tr><td>Similarity cutoffs of 0.8, 0.6, 0.4</td><td>Rough guides only. Tune them per model and dataset</td></tr><tr><td>Upsert &quot;re-embeds&quot;</td><td>Your code makes the vector. Qdrant stores it</td></tr><tr><td>LLMs never say they don&#39;t know</td><td>They can, but not reliably</td></tr><tr><td>Basic maths is unsolved for LLMs</td><td>Newer models do much better. Exact results still aren&#39;t guaranteed</td></tr><tr><td>The LLM calls the tool</td><td>It asks. Your code runs the tool</td></tr><tr><td><code class="i">eval()</code> with empty builtins is safe</td><td>It isn&#39;t a sandbox. Use a parser with limits</td></tr><tr><td>A full context makes the LLM forget</td><td>The API errors, or the app trims messages</td></tr><tr><td>Multi-agent costs 20% more</td><td>One run&#39;s result, not a rule</td></tr><tr><td>An <code class="i">int</code> holds up to about 32,000</td><td>A 32-bit <code class="i">int</code> holds up to about 2.1 billion</td></tr><tr><td>Server prices rise exponentially</td><td>They rise steeply at the top end, not strictly exponentially</td></tr><tr><td>Only 5 agent eval questions get asked</td><td>Expect follow-ups too</td></tr><tr><td>LangGraph is needed for complex agents</td><td>It helps, but the course builds some without it</td></tr><tr><td>MCP means API changes aren&#39;t your problem</td><td>The server&#39;s owner takes on that work, and meaning changes can still break agents</td></tr></tbody></table></div>
+<div class="tbl"><table><thead><tr><th>Source says</th><th>More accurately</th></tr></thead><tbody><tr><td>Course length is 10 weeks</td><td>It&#39;s 8 weeks in the later videos</td></tr><tr><td>Default temperature is 0</td><td>Groq&#39;s docs list a default of 1, so set it yourself</td></tr><tr><td>Calculator uses <code class="i">eval()</code></td><td>That&#39;s unsafe with LLM input. Use a safe parser</td></tr><tr><td><code class="i">/chat</code> parses the resume on each request</td><td>Parse once, at startup</td></tr><tr><td>RAG retrieves the single top document</td><td>Use top-k, because answers can span chunks</td></tr><tr><td>Similarity cutoffs of 0.8, 0.6, 0.4</td><td>Rough guides only. Tune them per model and dataset</td></tr><tr><td>Upsert &quot;re-embeds&quot;</td><td>Your code makes the vector. Qdrant stores it</td></tr><tr><td>LLMs never say they don&#39;t know</td><td>They can, but not reliably</td></tr><tr><td>Basic maths is unsolved for LLMs</td><td>Newer models do much better. Exact results still aren&#39;t guaranteed</td></tr><tr><td>The LLM calls the tool</td><td>It asks. Your code runs the tool</td></tr><tr><td><code class="i">eval()</code> with empty builtins is safe</td><td>It isn&#39;t a sandbox. Use a parser with limits</td></tr><tr><td>A full context makes the LLM forget</td><td>The API errors, or the app trims messages</td></tr><tr><td>Multi-agent costs 20% more</td><td>One run&#39;s result, not a rule</td></tr><tr><td>An <code class="i">int</code> holds up to about 32,000</td><td>A 32-bit <code class="i">int</code> holds up to about 2.1 billion</td></tr><tr><td>Server prices rise exponentially</td><td>They rise steeply at the top end, not strictly exponentially</td></tr><tr><td>LangGraph is needed for complex agents</td><td>It helps, but the course builds some without it</td></tr><tr><td>MCP means API changes aren&#39;t your problem</td><td>The server&#39;s owner takes on that work, and meaning changes can still break agents</td></tr></tbody></table></div>
 </section>
 
 <section id="quick-revision">
