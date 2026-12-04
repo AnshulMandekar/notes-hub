@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LLM Fine-Tuning Notes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f5f7fa; --surface:#ffffff; --surface2:#edf1f6; --fg:#18202c; --muted:#596476; --line:#d7dde7;
+  --accent:#0a6b6b; --accent-soft:#dcefee;
+  --code-bg:#131924; --code-fg:#e4e8ef; --code-line:#273042;
+  --out-bg:#fff7e3; --out-fg:#5f4300; --out-line:#ecd38d;
+  --trap:#b0261c; --trap-soft:#fcebe8;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --font-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono:"JetBrains Mono", Consolas, "Courier New", monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1117; --surface:#151a23; --surface2:#1c2330; --fg:#e5e9f0; --muted:#9aa4b6; --line:#2a3242;
+    --accent:#52c4be; --accent-soft:#143130;
+    --code-bg:#090c11; --code-fg:#e4e8ef; --code-line:#222a38;
+    --out-bg:#211c0f; --out-fg:#f2d27c; --out-line:#4a3e1b;
+    --trap:#ff8c82; --trap-soft:#2c1715;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1117; --surface:#151a23; --surface2:#1c2330; --fg:#e5e9f0; --muted:#9aa4b6; --line:#2a3242;
+  --accent:#52c4be; --accent-soft:#143130;
+  --code-bg:#090c11; --code-fg:#e4e8ef; --code-line:#222a38;
+  --out-bg:#211c0f; --out-fg:#f2d27c; --out-line:#4a3e1b;
+  --trap:#ff8c82; --trap-soft:#2c1715;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:16px;line-height:1.7}
+.wrap{max-width:1180px;margin:0 auto;padding-block:32px 80px;padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px}
+header.hero{grid-column:1/-1;display:grid;gap:10px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+.eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+.hero p{margin:0;color:var(--muted);max-width:65ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chip{font-family:var(--font-mono);font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+.chip.out{background:var(--out-bg);border-color:var(--out-line);color:var(--out-fg)}
+.chip.trap{background:var(--trap-soft);color:var(--trap);border-color:transparent}
+.chip.q{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top, 0px) + 16px);align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:14px}
+nav.toc .eyebrow{display:block;margin-bottom:8px}
+nav.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav.toc a{display:flex;gap:8px;padding:5px 8px;border-radius:6px;color:var(--muted);text-decoration:none}
+nav.toc a:hover,nav.toc a:focus-visible{background:var(--surface2);color:var(--fg);outline:none}
+nav.toc a span{font-family:var(--font-mono);font-size:12px;color:var(--accent);min-width:20px;padding-top:2px}
+
+main{min-width:0;display:grid;gap:64px}
+section{min-width:0;display:grid;gap:16px;scroll-margin-top:20px}
+.sec-head{display:flex;align-items:baseline;gap:14px;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.sec-head .num{font-family:var(--font-mono);font-size:14px;color:var(--accent)}
+h2{font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3.2vw,32px);line-height:1.15;margin:0;text-wrap:balance}
+h3{font-family:var(--font-display);font-weight:600;font-size:19px;margin:8px 0 0;text-wrap:balance}
+p{margin:0;max-width:72ch}
+ul.pts,ol.pts{margin:0;padding-left:20px;display:grid;gap:4px;max-width:72ch}
+code.i{font-family:var(--font-mono);font-size:.88em;background:var(--surface2);padding:1px 5px;border-radius:4px}
+strong{font-weight:600}
+
+.simple{background:var(--accent-soft);border-radius:10px;padding:16px 18px;display:grid;gap:8px}
+.simple .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.simple p{font-size:17px}
+
+dl.concepts{margin:0;display:grid;gap:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+dl.concepts>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;padding:12px 16px;border-bottom:1px solid var(--line)}
+dl.concepts>div:last-child{border-bottom:none}
+dl.concepts dt{font-weight:600}
+dl.concepts dd{margin:0;min-width:0}
+dl.concepts dd .eg{display:block;color:var(--muted);font-size:14.5px;margin-top:2px}
+
+.code{border-radius:10px;overflow:hidden;background:var(--code-bg);border:1px solid var(--code-line)}
+.code .bar{display:flex;justify-content:space-between;gap:12px;font-family:var(--font-mono);font-size:12px;color:#8b95a8;padding:8px 14px;border-bottom:1px solid var(--code-line)}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font-family:var(--font-mono);font-size:13.5px;line-height:1.6;color:var(--code-fg)}
+.code pre code{font-family:inherit;background:none;padding:0}
+.output{margin-top:-8px;border:1px solid var(--out-line);background:var(--out-bg);border-radius:0 0 10px 10px;border-top:none}
+.output .bar{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--out-fg);padding:6px 14px 0;opacity:.8}
+.output pre{margin:0;padding:4px 16px 12px;overflow-x:auto;font-family:var(--font-mono);font-size:13.5px;color:var(--out-fg);line-height:1.6}
+.code.has-out{border-radius:10px 10px 0 0}
+.why{display:grid;gap:6px;padding:0 4px;max-width:74ch}
+.why .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.why ul{margin:0;padding-left:20px;display:grid;gap:3px}
+
+.hljs-keyword,.hljs-built_in{color:#ff9e7a}
+.hljs-type,.hljs-title.class_{color:#7fd6cf}
+.hljs-string{color:#b9e38a}
+.hljs-number,.hljs-literal{color:#f5c56b}
+.hljs-comment{color:#7b879c;font-style:italic}
+.hljs-meta{color:#c9a7ff}
+.hljs-title.function_{color:#8cc4ff}
+
+figure.diagram{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto;color:var(--muted)}
+figure.diagram svg{display:block;margin:0 auto;max-width:100%;height:auto;min-width:520px}
+figure.diagram figcaption{font-size:13px;color:var(--muted);margin-top:8px;text-align:center}
+.d-box{fill:var(--surface2);stroke:var(--line);stroke-width:1.5}
+.d-acc{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.d-out{fill:var(--out-bg);stroke:var(--out-line);stroke-width:1.5}
+.d-trap{fill:var(--trap-soft);stroke:var(--trap);stroke-width:1.5}
+.d-t{fill:var(--fg);font-family:var(--font-body);font-size:13px}
+.d-tb{fill:var(--fg);font-family:var(--font-body);font-size:14px;font-weight:600}
+.d-tm{fill:var(--muted);font-family:var(--font-mono);font-size:11.5px}
+.d-line{stroke:var(--muted);stroke-width:1.5;fill:none}
+.d-dash{stroke:var(--muted);stroke-width:1.5;fill:none;stroke-dasharray:5 4}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:520px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:none}
+td.y{color:var(--accent);font-weight:600} td.n{color:var(--trap)}
+
+.qa{display:grid;gap:6px}
+.qa .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+details{background:var(--surface);border:1px solid var(--line);border-radius:8px}
+details summary{cursor:pointer;padding:10px 14px;font-weight:500;list-style:none;display:flex;gap:10px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"Q";font-family:var(--font-mono);font-size:12px;color:var(--accent);background:var(--accent-soft);border-radius:4px;padding:1px 6px;height:fit-content;margin-top:3px}
+details[open] summary{border-bottom:1px solid var(--line)}
+details summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+details .a{padding:10px 14px 12px 46px}
+details .a p+p{margin-top:6px}
+
+.trap{background:var(--trap-soft);border-radius:10px;padding:14px 16px;display:grid;gap:10px}
+.trap .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--trap);font-weight:600}
+.trap ol{margin:0;padding-left:20px;display:grid;gap:8px}
+.trap li b{font-weight:600}
+.trap li .ans{display:block;color:var(--muted)}
+
+.note{border-left:3px solid var(--accent);padding:4px 0 4px 14px;color:var(--muted);max-width:72ch}
+.tq{display:grid;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.tq h3{margin:0;font-size:17px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.grid2>*{min-width:0;display:grid;gap:16px;align-content:start}
+
+@media (max-width: 860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:24px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+  figure.diagram svg{min-width:480px}
+  dl.concepts>div{grid-template-columns:minmax(0,1fr);gap:2px}
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+/* Additions for this page */
+body{margin:0}
+main,section{grid-template-columns:minmax(0,1fr)}
+.legend{align-items:center}
+nav.toc{scrollbar-width:thin}
+.back{color:var(--accent);text-decoration:none}
+.back:hover{text-decoration:underline}
+a{color:var(--accent)}
+a.chip{color:var(--fg);text-decoration:none}
+a.chip:hover{border-color:var(--accent);color:var(--accent)}
+.sec-head .stars{margin-left:auto;font-size:15px;letter-spacing:1px;white-space:nowrap}
+.extra{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;padding:12px 16px;display:grid;gap:6px}
+.extra .label{font-family:var(--font-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.extra p,.trap .body p{margin:0}
+.trap .body{display:grid;gap:8px}
+.why p{margin:0}
+.hljs-params,.hljs-subst{color:inherit}
+.hljs-section,.hljs-attr{color:#8cc4ff}
+.mermaid{text-align:center}
+figure.diagram .mermaid svg{min-width:0;margin:0 auto}
+.mermaid:not([data-processed]){visibility:hidden;min-height:80px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="hero">
+  <a class="back" href="index.html">← Notes Hub</a>
+  <span class="eyebrow">Generative AI · Crash course · 54 min</span>
+  <h1>LLM Fine-Tuning: LoRA, QLoRA &amp; Unsloth</h1>
+  <p>Notes from <a href="https://youtu.be/IIvORO248Zs">this video</a>: what fine-tuning is, when to pick it over RAG, how LoRA and quantization cut cost, and a Colab run that teaches Llama 3.2 to reason step by step.</p>
+  <div class="legend"><span class="chip q">Q = interview question</span><span class="chip trap">Trap = common mistake</span></div>
+</header>
+
+<nav class="toc" aria-label="Contents">
+  <span class="eyebrow">Contents</span>
+  <ol>
+    <li><a href="#s1"><span>01</span>What is fine-tuning</a></li>
+    <li><a href="#s2"><span>02</span>RAG vs fine-tuning</a></li>
+    <li><a href="#s3"><span>03</span>Full FT vs PEFT</a></li>
+    <li><a href="#s4"><span>04</span>LoRA</a></li>
+    <li><a href="#s5"><span>05</span>Quantization</a></li>
+    <li><a href="#s6"><span>06</span>NF4</a></li>
+    <li><a href="#s7"><span>07</span>QLoRA</a></li>
+    <li><a href="#s8"><span>08</span>Unsloth code</a></li>
+    <li><a href="#s9"><span>09</span>Interview Qs</a></li>
+    <li><a href="#s10"><span>10</span>Corrections</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<section id="s1">
+  <div class="sec-head"><span class="num">01</span><h2>What is fine-tuning</h2></div>
+  <div class="simple"><span class="label">In one line</span>
+    <p>Fine-tuning = retraining a <strong>pre-trained</strong> LLM on your own data so it learns a specific <strong>task, domain, tone or format</strong>. It is transfer learning applied to LLMs.</p></div>
+  <p>Analogy from the video: a cricket player picks up baseball fast because the core skills (track the ball, swing, run) carry over. The model keeps its general language skills and only adapts to the new job.</p>
+  <dl class="concepts">
+    <div><dt>Base model</dt><dd>Just autocomplete: predicts the next token. <span class="eg">Llama-3.2-1B → "The capital of India is" → "Delhi…"</span></dd></div>
+    <div><dt>Instruct model</dt><dd>Base model fine-tuned on instruction/answer pairs, so it behaves like ChatGPT. <span class="eg">Llama-3.2-1B-Instruct → "Summarize this article" → a summary</span></dd></div>
+    <div><dt>Typical use case</dt><dd>A company chatbot that must know private data <em>and</em> answer in the brand's tone (e.g. empathetic support for "my phone screen cracked").</dd></div>
+  </dl>
+</section>
+
+<section id="s2">
+  <div class="sec-head"><span class="num">02</span><h2>RAG vs fine-tuning</h2></div>
+  <div class="tbl"><table>
+    <tr><th></th><th>RAG</th><th>Fine-tuning</th></tr>
+    <tr><td>How</td><td>Retrieve from external docs/DB at query time</td><td>Update model weights on your dataset</td></tr>
+    <tr><td>Cost</td><td class="y">Cheap, no training</td><td class="n">Expensive (GPU, data prep)</td></tr>
+    <tr><td>Fresh data</td><td class="y">Just update the docs</td><td class="n">Must retrain</td></tr>
+    <tr><td>Tone, format, style</td><td class="n">Weak</td><td class="y">Strong (empathy, slang, brand voice)</td></tr>
+    <tr><td>Answer quality</td><td>Good for facts</td><td>More precise for the trained task</td></tr>
+  </table></div>
+  <p class="note">In industry, teams often combine both: fine-tune for behaviour/format, RAG for up-to-date knowledge.</p>
+</section>
+
+<section id="s3">
+  <div class="sec-head"><span class="num">03</span><h2>Full fine-tuning vs PEFT</h2></div>
+  <dl class="concepts">
+    <div><dt>Full fine-tuning</dt><dd>Update <strong>all</strong> weights (7B, 70B…). Best control, very costly in GPU memory and time.</dd></div>
+    <div><dt>PEFT</dt><dd><strong>Parameter-Efficient Fine-Tuning</strong>: freeze the original weights, train a small set of new parameters. Popular methods: <strong>LoRA</strong>, <strong>QLoRA</strong>. Same idea as freezing layers in classic transfer learning.</dd></div>
+  </dl>
+</section>
+
+<section id="s4">
+  <div class="sec-head"><span class="num">04</span><h2>LoRA: Low-Rank Adaptation</h2></div>
+  <p>A transformer's trainable weights are matrices: attention <code class="i">W<sub>Q</sub>, W<sub>K</sub>, W<sub>V</sub>, W<sub>O</sub></code> and the feed-forward matrices. Call any of them <code class="i">W</code>.</p>
+  <ol class="pts">
+    <li>Keep <code class="i">W</code> <strong>frozen</strong>.</li>
+    <li>Add an update <code class="i">ΔW</code> and train only that.</li>
+    <li>Trick: don't store <code class="i">ΔW</code> as a full d×d matrix. Write it as the product of two thin matrices <code class="i">B (d×r) · A (r×d)</code>, where <strong>r = rank</strong> is small.</li>
+  </ol>
+  <figure class="diagram">
+    <svg viewBox="0 0 620 200" role="img" aria-label="LoRA: frozen W plus trainable B times A">
+      <text class="d-tm" x="20" y="105">x</text>
+      <line class="d-line" x1="32" y1="100" x2="80" y2="60"/><line class="d-line" x1="32" y1="100" x2="80" y2="145"/>
+      <rect class="d-box" x="80" y="30" width="170" height="60" rx="8"/>
+      <text class="d-tb" x="165" y="57" text-anchor="middle">W (d×d)</text>
+      <text class="d-tm" x="165" y="76" text-anchor="middle">frozen, e.g. 512×512 = 262k</text>
+      <rect class="d-acc" x="80" y="118" width="75" height="54" rx="8"/>
+      <text class="d-tb" x="117" y="143" text-anchor="middle">A</text><text class="d-tm" x="117" y="160" text-anchor="middle">r×d</text>
+      <rect class="d-acc" x="175" y="118" width="75" height="54" rx="8"/>
+      <text class="d-tb" x="212" y="143" text-anchor="middle">B</text><text class="d-tm" x="212" y="160" text-anchor="middle">d×r</text>
+      <line class="d-line" x1="155" y1="145" x2="175" y2="145"/>
+      <text class="d-tm" x="165" y="190" text-anchor="middle">trainable, r=8 → 2×512×8 = 8,192</text>
+      <line class="d-line" x1="250" y1="60" x2="330" y2="100"/><line class="d-line" x1="250" y1="145" x2="330" y2="100"/>
+      <circle class="d-out" cx="345" cy="100" r="15"/><text class="d-tb" x="345" y="105" text-anchor="middle">+</text>
+      <line class="d-line" x1="360" y1="100" x2="400" y2="100"/>
+      <rect class="d-box" x="400" y="72" width="200" height="56" rx="8"/>
+      <text class="d-tb" x="500" y="96" text-anchor="middle">h = Wx + (α/r)·BAx</text>
+      <text class="d-tm" x="500" y="115" text-anchor="middle">only A, B get gradients</text>
+    </svg>
+    <figcaption>262,144 → 8,192 trainable parameters for one 512×512 matrix (~3%).</figcaption>
+  </figure>
+  <dl class="concepts">
+    <div><dt>r (rank)</dt><dd>Hyperparameter. Common values 8 or 16 (range 4–64). Higher r = more capacity, more memory.</dd></div>
+    <div><dt>lora_alpha (α)</dt><dd>Scaling: the update is multiplied by <code class="i">α / r</code>. Controls how much the adapter changes the final weights.</dd></div>
+    <div><dt>target_modules</dt><dd>Which matrices get an adapter (<code class="i">q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj</code>). A matrix not listed stays plain frozen.</dd></div>
+    <div><dt>lora_dropout</dt><dd>Regularization on the adapter path. 0 in the demo.</dd></div>
+  </dl>
+  <div class="extra"><span class="label">Why it's efficient</span>
+    <p>Backprop and optimizer state (Adam keeps 2 extra values per parameter) cover only A and B. After training, BA can be merged into W, so inference has no extra cost.</p></div>
+</section>
+
+<section id="s5">
+  <div class="sec-head"><span class="num">05</span><h2>Quantization</h2></div>
+  <div class="simple"><span class="label">In one line</span>
+    <p>Store each weight in fewer bits (float32 → int8 → 4-bit) to cut memory and compute, at a small accuracy cost.</p></div>
+  <div class="tbl"><table>
+    <tr><th>Precision</th><th>Bytes / param</th><th>7B model</th><th>70B model</th></tr>
+    <tr><td>float32</td><td>4</td><td>28 GB</td><td>280 GB</td></tr>
+    <tr><td>float16 / bfloat16</td><td>2</td><td>14 GB</td><td>140 GB</td></tr>
+    <tr><td>int8</td><td>1</td><td>7 GB</td><td>70 GB</td></tr>
+    <tr><td>4-bit (int4 / NF4)</td><td>0.5</td><td>3.5 GB</td><td>35 GB</td></tr>
+  </table></div>
+  <h3>Formula (affine / min-max)</h3>
+  <div class="code"><div class="bar"><span>math</span></div><pre><code>scale      = (x_max - x_min) / (q_max - q_min)
+q          = clip(round(x / scale + zero_point), q_min, q_max)
+x_restored = scale * (q - zero_point)          # dequantize, small error</code></pre></div>
+  <p>Example: weights in [-1, 1] → int8 [-128, 127]. scale = 2/255 ≈ 0.0078. With zero_point 0, <code class="i">-0.91 → round(-0.91/0.0078) = -116</code>. Dequantize -1.0 → ≈ -1.004.</p>
+  <ul class="pts">
+    <li>Unlike ML feature scaling, the output is an <strong>integer</strong>, which is where the memory saving comes from.</li>
+    <li>Range of n-bit signed int: <code class="i">-2<sup>n-1</sup> … 2<sup>n-1</sup>-1</code> (int2: -2..1, int4: -8..7, int8: -128..127).</li>
+    <li>Big win on edge devices (drones, phones) and for running large models on one GPU.</li>
+  </ul>
+</section>
+
+<section id="s6">
+  <div class="sec-head"><span class="num">06</span><h2>NF4 (4-bit NormalFloat)</h2></div>
+  <p>LLM weights are roughly <strong>normally distributed</strong> around 0. Plain int4 uses 16 <em>equal-width</em> bins, so most weights pile into the few bins near 0 and lose precision.</p>
+  <div class="simple"><span class="label">Fix</span>
+    <p>Make 16 <strong>equal-probability</strong> bins (quantiles of a normal distribution): each holds ~6.25% of weights. Bins are narrow near 0 and wide at the tails. Each weight maps to its nearest NF4 level.</p></div>
+  <p class="note">Use <code class="i">bitsandbytes</code> for real NF4 values; the video's hand-written levels are an approximation.</p>
+</section>
+
+<section id="s7">
+  <div class="sec-head"><span class="num">07</span><h2>QLoRA = 4-bit quantized base + LoRA</h2></div>
+  <p>Load the base model in NF4 (frozen), then train LoRA adapters on top in 16-bit. 65B model: ~260 GB in fp32 → ~32.5 GB in 4-bit, so it fine-tunes on a <strong>single 48 GB GPU</strong> (QLoRA paper).</p>
+  <dl class="concepts">
+    <div><dt>1. NF4 quantization</dt><dd>4-bit storage of the frozen base weights (section 06).</dd></div>
+    <div><dt>2. Double quantization</dt><dd>Weights are quantized in blocks of 64, each with its own float32 scale. 7B / 64 ≈ 109M scales. Quantize those scales too ("zip the zip"), saving ~0.37 bits/param.</dd></div>
+    <div><dt>3. Paged optimizers</dt><dd>When GPU memory spikes, optimizer state pages out to CPU RAM and back (like OS paging), avoiding out-of-memory crashes.</dd></div>
+  </dl>
+</section>
+
+<section id="s8">
+  <div class="sec-head"><span class="num">08</span><h2>Unsloth fine-tuning (Colab, T4 GPU)</h2></div>
+  <p>Goal: teach <strong>Llama-3.2-3B-Instruct</strong> DeepSeek-R1 style step-by-step reasoning using the <code class="i">ServiceNow-AI/R1-Distill-SFT</code> dataset (~172k rows: problem, reasoning, solution). Unsloth = fast, memory-light fine-tuning library built on Hugging Face (transformers, PEFT, TRL).</p>
+  <div class="code"><div class="bar"><span>python</span><span>condensed</span></div><pre><code>!pip install unsloth
+from unsloth import FastLanguageModel
+from datasets import load_dataset
+from trl import SFTTrainer
+from transformers import TrainingArguments
+
+model, tokenizer = FastLanguageModel.from_pretrained(
+    model_name="unsloth/Llama-3.2-3B-Instruct",
+    max_seq_length=2048,   # context length
+    dtype=None,            # auto: bfloat16 on A100, float16 on T4
+    load_in_4bit=True)     # QLoRA
+
+model = FastLanguageModel.get_peft_model(model,
+    r=16, lora_alpha=16, lora_dropout=0, bias="none",
+    target_modules=["q_proj","k_proj","v_proj","o_proj",
+                    "gate_proj","up_proj","down_proj"])
+
+ds = load_dataset("ServiceNow-AI/R1-Distill-SFT", "v0", split="train")
+PROMPT = """You are a reflective assistant... think step by step.
+### Problem: {}
+### Thought: {}
+### Solution: {}"""
+ds = ds.map(lambda r: {"text": PROMPT.format(
+        r["problem"], r["reannotated_assistant_content"], r["solution"])
+        + tokenizer.eos_token})
+
+trainer = SFTTrainer(model=model, tokenizer=tokenizer, train_dataset=ds,
+    dataset_text_field="text", max_seq_length=2048,
+    args=TrainingArguments(per_device_train_batch_size=2,
+        gradient_accumulation_steps=4, max_steps=60,
+        learning_rate=2e-4, optim="adamw_8bit", output_dir="out"))
+trainer.train()            # ~20 min on T4, loss fell to ~0.48
+
+FastLanguageModel.for_inference(model)
+ids = tokenizer(PROMPT.format("How many r's in strawberry?", "", ""),
+                return_tensors="pt").to("cuda")
+print(tokenizer.decode(model.generate(**ids, max_new_tokens=1024)[0]))</code></pre></div>
+  <ul class="pts">
+    <li><strong>SFTTrainer</strong> (Supervised Fine-Tuning) comes from Hugging Face <strong>TRL</strong>.</li>
+    <li>After training, the model reasons letter by letter and double-checks itself, a format base Llama did not produce.</li>
+    <li>Loss under ~0.5 is a rough "good enough" signal; judge on held-out examples for real.</li>
+  </ul>
+</section>
+
+<section id="s9">
+  <div class="sec-head"><span class="num">09</span><h2>Interview questions</h2></div>
+  <div class="qa">
+    <details><summary>When would you fine-tune instead of using RAG?</summary><div class="a"><p>When you need a consistent tone, format or behaviour (brand voice, structured output, reasoning style) or a narrow task the base model does poorly. Use RAG for knowledge that changes often or must be cited. Often both.</p></div></details>
+    <details><summary>Explain LoRA in 30 seconds.</summary><div class="a"><p>Freeze pre-trained W. Learn ΔW = B·A with rank r ≪ d, scaled by α/r. Trainable params drop from d² to 2dr per matrix, so less memory and faster training, and adapters can be merged back for zero inference overhead.</p></div></details>
+    <details><summary>What do r and lora_alpha control?</summary><div class="a"><p>r = adapter capacity (size of A and B). α/r = how strongly the adapter's update is applied. A common default is α = r or α = 2r.</p></div></details>
+    <details><summary>What is QLoRA and its three ideas?</summary><div class="a"><p>LoRA on a 4-bit quantized frozen base model. Ideas: NF4 data type, double quantization of block scales, paged optimizers to survive memory spikes.</p></div></details>
+    <details><summary>Why NF4 instead of plain int4?</summary><div class="a"><p>Weights are normally distributed. Equal-width bins waste levels on the sparse tails. NF4 uses equal-probability (quantile) bins, so every level is used about equally and error is lower.</p></div></details>
+    <details><summary>How much memory does a 7B model need in fp16 vs 4-bit?</summary><div class="a"><p>params × bytes: 7B × 2 = 14 GB, 7B × 0.5 = 3.5 GB (weights only; training also needs gradients, optimizer state and activations).</p></div></details>
+    <details><summary>Base model vs instruct model?</summary><div class="a"><p>Base = next-token autocomplete from pre-training. Instruct = base further fine-tuned (SFT, often plus RLHF/DPO) on instruction-response pairs so it follows commands.</p></div></details>
+  </div>
+  <div class="trap"><span class="label">Trick questions</span><ol>
+    <li><b>Does LoRA make inference slower?</b><span class="ans">No, if you merge BA into W. Unmerged adapters add a small extra matmul.</span></li>
+    <li><b>Does QLoRA train in 4-bit?</b><span class="ans">No. The base is stored in 4-bit and dequantized on the fly; the LoRA adapters and gradients are in 16-bit.</span></li>
+    <li><b>Does quantization reduce the parameter count?</b><span class="ans">No. Same number of parameters, fewer bits each.</span></li>
+    <li><b>Is fine-tuning the best way to add new facts?</b><span class="ans">Usually not; it is unreliable for knowledge injection and needs retraining when data changes. RAG fits better.</span></li>
+  </ol></div>
+</section>
+
+<section id="s10">
+  <div class="sec-head"><span class="num">10</span><h2>Corrections to the video</h2></div>
+  <ul class="pts">
+    <li>"int4 is half bit" → 4 bits is <strong>half a byte</strong>.</li>
+    <li>"Group of 64 billion parameters" → blocks of <strong>64 parameters</strong> (hence ~109M blocks for 7B).</li>
+    <li>65B in fp32 is ~<strong>260 GB</strong> (the video also says 280 GB, which is the 70B figure).</li>
+    <li>Paged optimizers move pages between <strong>GPU memory and CPU RAM</strong> (NVIDIA unified memory), not to disk.</li>
+    <li>"60 epochs" → the run uses <strong>60 training steps</strong> (<code class="i">max_steps=60</code>), far less than one epoch of 172k rows.</li>
+    <li>int8 has 256 levels (255 gaps between them), not 255 bins.</li>
+    <li>"strawberry" has <strong>3</strong> r's. Check the fine-tuned model's final count yourself: reasoning format improved, but correctness is not guaranteed after 60 steps.</li>
+  </ul>
+</section>
+
+</main>
+</div>
+</body>
+</html>
